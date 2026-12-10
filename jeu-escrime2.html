@@ -1,0 +1,1971 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phrase d'arme - Jeu d'Escrime Tactique</title>
+  <style>
+    :root {
+      --bg: #0f141c;
+      --panel: #182232;
+      --panel-border: #2c3e55;
+      --accent: #d4af37;
+      --accent-glow: rgba(212, 175, 55, 0.35);
+      --red: #e74c3c;
+      --blue: #3498db;
+      --green: #2ecc71;
+      --text: #ecf0f1;
+      --text-muted: #8a9ba8;
+      --card-bg: #1f2d42;
+      --card-border: #3b4e6b;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 20%, #1a2536 0%, var(--bg) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* HEADER & SCORE */
+    header {
+      background: rgba(15, 20, 28, 0.95);
+      border-bottom: min(0.25vw, 0.25vh) solid var(--panel-border);
+      padding: min(1vw, 1vh) min(2vw, 2vh);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      flex-wrap: wrap;
+      gap: min(1vw, 1vh);
+    }
+
+    .title-box {
+      display: flex;
+      align-items: center;
+      gap: min(1.2vw, 1.2vh);
+    }
+
+    .title-box h1 {
+      font-size: min(3vw, 3vh);
+      letter-spacing: min(0.2vw, 0.2vh);
+      text-transform: uppercase;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: min(0.8vw, 0.8vh);
+    }
+
+    .score-board {
+      display: flex;
+      gap: min(2.5vw, 2.5vh);
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .fencer-score {
+      display: flex;
+      align-items: center;
+      gap: min(0.8vw, 0.8vh);
+      font-size: min(2vw, 2vh);
+      font-weight: bold;
+    }
+
+    .score-pills {
+      display: flex;
+      gap: min(0.5vw, 0.5vh);
+    }
+
+    .pill {
+      width: min(1.8vw, 1.8vh);
+      height: min(1.8vw, 1.8vh);
+      border-radius: 50%;
+      border: min(0.25vw, 0.25vh) solid #555;
+      background: transparent;
+      transition: all 0.3s;
+    }
+
+    .pill.active-j1 {
+      background: var(--green);
+      border-color: var(--green);
+      box-shadow: 0 0 min(1vw, 1vh) var(--green);
+    }
+
+    .pill.active-j2 {
+      background: var(--red);
+      border-color: var(--red);
+      box-shadow: 0 0 min(1vw, 1vh) var(--red);
+    }
+
+    .turn-badge {
+      padding: min(0.6vw, 0.6vh) min(1.4vw, 1.4vh);
+      border-radius: min(2vw, 2vh);
+      font-weight: bold;
+      font-size: min(1.4vw, 1.4vh);
+      letter-spacing: min(0.12vw, 0.12vh);
+      text-transform: uppercase;
+      background: var(--panel);
+      border: min(0.15vw, 0.15vh) solid var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-pdf {
+      display: inline-flex;
+      align-items: center;
+      gap: min(0.6vw, 0.6vh);
+      padding: min(0.6vw, 0.6vh) min(1.2vw, 1.2vh);
+      border-radius: min(0.6vw, 0.6vh);
+      background: #202b3d;
+      border: min(0.15vw, 0.15vh) solid var(--accent);
+      color: var(--accent);
+      text-decoration: none;
+      font-size: min(1.3vw, 1.3vh);
+      font-weight: bold;
+      transition: all 0.2s;
+    }
+
+    .btn-pdf:hover {
+      background: var(--accent);
+      color: #000;
+    }
+
+    /* MAIN LAYOUT (PAYSAGE PAR DÉFAUT) */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: min(32vw, 32vh) 1fr min(30vw, 30vh);
+      gap: min(1.5vw, 1.5vh);
+      padding: min(1.5vw, 1.5vh);
+      max-width: min(170vw, 170vh);
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* ZONE MATRIX & RAPPELS */
+    .matrix-box {
+      background: var(--panel);
+      border: min(0.15vw, 0.15vh) solid var(--panel-border);
+      border-radius: min(1vw, 1vh);
+      padding: min(1.2vw, 1.2vh);
+      display: flex;
+      flex-direction: column;
+      gap: min(1.2vw, 1.2vh);
+    }
+
+    .matrix-target-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .matrix-target-section h3 {
+      font-size: min(1.8vw, 1.8vh);
+      margin-bottom: min(0.6vw, 0.6vh);
+    }
+
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: min(0.8vw, 0.8vh);
+      width: 100%;
+      max-width: min(24vw, 24vh);
+      aspect-ratio: 1;
+    }
+
+    .target-cell {
+      border: min(0.2vw, 0.2vh) dashed var(--panel-border);
+      border-radius: min(0.8vw, 0.8vh);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: min(2vw, 1.4vh);
+      font-weight: bold;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      transition: all 0.3s;
+      background: rgba(0,0,0,0.2);
+    }
+
+    .target-cell.targeted {
+      border: min(0.2vw, 0.2vh) solid var(--red);
+      background: rgba(231, 76, 60, 0.25);
+      color: #fff;
+      box-shadow: 0 0 min(1.6vw, 1.6vh) rgba(231, 76, 60, 0.5);
+      animation: pulse 1s infinite alternate;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.97); }
+      100% { transform: scale(1.03); }
+    }
+
+    .matrix-rules-section {
+      font-size: min(1.1vw, 1.1vh);
+      color: var(--text-muted);
+      line-height: 1.35;
+      text-align: left;
+      width: 100%;
+      background: rgba(0,0,0,0.2);
+      padding: min(1vw, 1vh);
+      border-radius: min(0.6vw, 0.6vh);
+    }
+
+    .matrix-log-section {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: min(0.4vw, 0.4vh);
+    }
+
+    .matrix-log-section h4 {
+      font-size: min(1.4vw, 1.4vh);
+    }
+
+    /* COMBAT AREA */
+    .combat-zone {
+      display: flex;
+      flex-direction: column;
+      gap: min(1.5vw, 1.5vh);
+    }
+
+    .piste {
+      background: linear-gradient(180deg, #131b26 0%, #1a2638 100%);
+      border: min(0.15vw, 0.15vh) solid var(--panel-border);
+      border-radius: min(1.2vw, 1.2vh);
+      padding: min(1.5vw, 1.5vh);
+      min-height: min(26vw, 26vh);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .piste-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: min(1.3vw, 1.3vh);
+      color: var(--text-muted);
+      border-bottom: min(0.1vw, 0.1vh) solid rgba(255,255,255,0.05);
+      padding-bottom: min(0.6vw, 0.6vh);
+    }
+
+    .current-exchange {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: min(2.5vw, 2.5vh);
+      margin: auto 0;
+      min-height: min(18vw, 18vh);
+    }
+
+    .exchange-card-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: min(0.6vw, 0.6vh);
+    }
+
+    .slot-label {
+      font-size: min(1.5vw, 1.5vh);
+      text-transform: uppercase;
+      letter-spacing: min(0.1vw, 0.1vh);
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .card {
+      width: min(22vw, 16vh);
+      height: min(31vw, 22.5vh);
+      min-width: min(18vw, 13vh);
+      background: var(--card-bg);
+      border: min(0.2vw, 0.2vh) solid var(--card-border);
+      border-radius: min(1vw, 1vh);
+      padding: min(1.2vw, 0.9vh);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+	  background-size: 50% auto; /* Scales image to fill the entire container */
+	  background-position: center; /* Keeps the focal point centered */
+	  background-repeat: no-repeat; /* Prevents the image from tiling */
+    }
+
+    .card:hover {
+      transform: translateY(min(-0.6vw, -0.6vh));
+      box-shadow: 0 min(1vw, 1vh) min(2vw, 2vh) rgba(0,0,0,0.6);
+    }
+
+    .card.selected {
+      border: min(0.35vw, 0.35vh) solid var(--accent) !important;
+      box-shadow: 0 0 min(1.5vw, 1.5vh) var(--accent) !important;
+      transform: translateY(min(-0.8vw, -0.8vh)) !important;
+    }
+
+    .card.attaque { border-color: #e67e22; }
+    .card.parade { border-color: #3498db; }
+    .card.prep { border-color: #9b59b6; }
+    .card.trompe { border-color: #f1c40f; }
+    .card.physio { border-color: #2ecc71; }
+
+    .card-top {
+      display: flex;
+      justify-content: flex-start;
+    }
+    
+    .card-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: min(0.4vw, 0.4vh);
+    }
+
+    .card-name {
+      font-size: min(3vw, 1.5vh);
+      font-weight: bold;
+      line-height: 1.15;
+    }
+
+    .card-cost {
+      background: rgba(0,0,0,0.5);
+      border-radius: min(0.5vw, 0.5vh);
+      font-size: min(2.2vw, 1.65vh);
+      padding: min(0.4vw, 0.3vh) min(0.8vw, 0.6vh);
+      font-weight: bold;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .card-center {
+      text-align: center;
+      font-size: min(2.5vw, 1.8vh);
+      color: #cbd5e1;
+      margin: min(0.5vw, 0.5vh) 0;
+      line-height: 1.25;
+      font-weight: 500;
+    }
+
+    .card-type {
+      font-size: min(1.7vw, 1.2vh);
+      text-transform: uppercase;
+      font-weight: bold;
+      color: var(--text-muted);
+    }
+
+    /* MAINS */
+    .player-zone {
+      background: var(--panel);
+      border: min(0.15vw, 0.15vh) solid var(--panel-border);
+      border-radius: min(1vw, 1vh);
+      padding: min(1.2vw, 1.2vh);
+    }
+
+    .hand-container {
+      display: flex;
+      gap: min(1.2vw, 1.2vh);
+      flex-wrap: wrap;
+      margin-top: min(1vw, 1vh);
+      min-height: min(19vw, 24vh);
+      align-items: center;
+    }
+
+    .empty-hand-msg {
+      color: var(--text-muted);
+      font-size: min(1.3vw, 1.3vh);
+      font-style: italic;
+    }
+
+    /* MARCHÉ ACADÉMIE */
+    .market-zone {
+      background: var(--panel);
+      border: min(0.15vw, 0.15vh) solid var(--panel-border);
+      border-radius: min(1vw, 1vh);
+      padding: min(1.5vw, 1.5vh);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .market-zone h3 {
+      font-size: min(1.8vw, 1.8vh);
+    }
+
+    .market-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: min(1vw, 1vh);
+      margin-top: min(1vw, 1vh);
+    }
+
+    .market-cards .card {
+      width: 100%;
+      height: min(18vw, 23vh);
+    }
+
+    /* LOGS */
+    .log-box {
+      background: rgba(0,0,0,0.3);
+      border: min(0.15vw, 0.15vh) solid var(--panel-border);
+      border-radius: min(0.8vw, 0.8vh);
+      padding: min(1vw, 1vh);
+      height: min(24vw, 24vh);
+      overflow-y: auto;
+      font-size: min(1.2vw, 1.2vh);
+      display: flex;
+      flex-direction: column;
+      gap: min(0.4vw, 0.4vh);
+    }
+
+    .log-entry { line-height: 1.3; }
+    .log-entry.red { color: #ff7675; }
+    .log-entry.green { color: #55efc4; }
+    .log-entry.gold { color: #ffeaa7; font-weight: bold; }
+
+    /* ACTION BAR */
+    .action-bar {
+      display: flex;
+      gap: min(1vw, 1vh);
+      margin-top: min(1vw, 1vh);
+      flex-wrap: wrap;
+    }
+
+    button.btn {
+      background: #243447;
+      border: min(0.15vw, 0.15vh) solid var(--panel-border);
+      color: #fff;
+      padding: min(0.8vw, 0.8vh) min(1.4vw, 1.4vh);
+      border-radius: min(0.6vw, 0.6vh);
+      cursor: pointer;
+      font-weight: bold;
+      font-size: min(1.8vw, 1.8vh);
+      transition: all 0.2s;
+    }
+
+    button.btn:hover:not(:disabled) {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+
+    button.btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .buffs-container {
+      display: flex;
+      gap: min(0.8vw, 0.8vh);
+      margin-top: min(0.6vw, 0.6vh);
+      font-size: min(1.1vw, 1.1vh);
+    }
+
+    .buff-badge {
+      background: rgba(46, 204, 113, 0.15);
+      border: min(0.15vw, 0.15vh) solid var(--green);
+      color: var(--green);
+      padding: min(0.2vw, 0.2vh) min(0.6vw, 0.6vh);
+      border-radius: min(0.4vw, 0.4vh);
+    }
+
+    /* MODAL DE SÉLECTION DÉFAUSSE */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .modal-card {
+      background: var(--panel);
+      border: min(0.2vw, 0.2vh) solid var(--accent);
+      border-radius: min(1.2vw, 1.2vh);
+      padding: min(2vw, 2vh);
+      max-width: min(60vw, 60vh);
+      width: 92%;
+      text-align: center;
+    }
+
+    .modal-cards-selection {
+      display: flex;
+      justify-content: center;
+      gap: min(1vw, 1vh);
+      flex-wrap: wrap;
+      margin: min(1.5vw, 1.5vh) 0;
+    }
+
+    .modal-cards-selection .card.selected {
+      border: min(0.35vw, 0.35vh) solid var(--accent);
+      box-shadow: 0 0 min(1.4vw, 1.4vh) var(--accent);
+      transform: translateY(min(-0.8vw, -0.8vh));
+    }
+
+    /* OVERLAY TOUCHE */
+    .touch-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      font-size: min(5.5vw, 5.5vh);
+      font-weight: 900;
+      letter-spacing: min(0.4vw, 0.4vh);
+      color: #fff;
+      text-shadow: 0 0 min(2.5vw, 2.5vh) rgba(0,0,0,0.9);
+      animation: fadeInSplash 0.25s ease-out;
+    }
+
+    @keyframes fadeInSplash {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* ========================================================
+       MODE PORTRAIT : ALIGNEMENT HORIZONTAL DU QUADRANT / RÈGLES / LOGS
+       ======================================================== */
+    @media (orientation: portrait), (max-aspect-ratio: 1/1) {
+      main {
+        display: flex;
+        flex-direction: column;
+        gap: min(1.5vw, 1.5vh);
+        padding: min(1vw, 1vh);
+      }
+	  
+	  .matrix-box {
+        display: grid;
+        grid-template-columns: min(48vw, 19vh) 1fr;
+        align-items: stretch;
+        gap: min(1vw, 1vh);
+        padding: min(1vw, 1vh);
+      }
+
+      .matrix-box {
+        display: grid;
+        grid-template-columns: min(48vw, 19vh) 1fr;
+        align-items: stretch;
+        gap: min(1vw, 1vh);
+        padding: min(1vw, 1vh);
+      }
+
+      .matrix-target-section {
+        justify-content: center;
+      }
+
+      .matrix-target-section h3 {
+        font-size: min(1.9vw, 1.4vh);
+        margin-bottom: min(0.4vw, 0.3vh);
+      }
+
+      .matrix-grid {
+        max-width: 100%;
+        margin: 0;
+      }
+
+      .matrix-rules-section {
+        font-size: min(1.8vw, 1.25vh);
+        padding: min(0.8vw, 0.8vh);
+      }
+
+      .matrix-log-section {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .matrix-log-section h4 {
+        font-size: min(1.9vw, 1.4vh);
+      }
+
+      .log-box {
+        height: 100%;
+        max-height: min(50vw, 32vh);
+        font-size: min(1.8vw, 1.25vh);
+      }
+
+      .card {
+        width: min(22vw, 16vh);
+        height: min(31vw, 22.5vh);
+        min-width: min(18vw, 13vh);
+        padding: min(1.2vw, 0.9vh);
+      }
+
+      .card-name {
+        font-size: min(3vw, 2vh);
+      }
+
+      .card-cost {
+        font-size: min(2.2vw, 1.65vh);
+        padding: min(0.4vw, 0.3vh) min(0.8vw, 0.6vh);
+      }
+
+      .card-center {
+        font-size: min(2.8vw, 1.9vh);
+      }
+
+      .card-type {
+        font-size: min(1.7vw, 1.2vh);
+      }
+
+      .hand-container {
+        min-height: min(32vw, 24vh);
+        justify-content: center;
+      }
+
+      .current-exchange {
+        min-height: min(32vw, 24vh);
+      }
+
+      .market-cards {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .market-cards .card {
+        width: min(22vw, 16vh);
+        height: min(31vw, 22.5vh);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="title-box">
+      <span style="font-size: min(2.2vw, 2.2vh);">⚔️</span>
+      <h1>Phrase d'arme</h1>
+      <a href="regle-jeu-escrime2.pdf" target="_blank" class="btn-pdf" title="Ouvrir le fichier de règles officiel">
+        📄 Règles (PDF)
+      </a>
+    </div>
+
+    <div class="score-board">
+      <div class="fencer-score">
+        <span>Vous (J1) :</span>
+        <div class="score-pills" id="j1-pills">
+          <div class="pill"></div><div class="pill"></div><div class="pill"></div><div class="pill"></div><div class="pill"></div>
+        </div>
+      </div>
+
+      <div class="turn-badge" id="initiative-badge">Initiative : Joueur 1</div>
+
+      <div class="fencer-score">
+        <span>Adversaire (IA) :</span>
+        <div class="score-pills" id="j2-pills">
+          <div class="pill"></div><div class="pill"></div><div class="pill"></div><div class="pill"></div><div class="pill"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- JEU -->
+  <main>
+    <!-- GAUCHE : QUADRANTS, RÈGLES & LOGS -->
+	<div class="matrix-big-box">
+		<div class="matrix-box">
+		  <!-- 2. Rappels de parades et trompements -->
+		  <div class="matrix-rules-section">
+			<strong>Parades :</strong><br>
+			• <strong>Quarte :</strong> Dedans / Haut et Droite<br>
+			• <strong>Tierce :</strong> Dessus / Haut et Gauche<br>
+			• <strong>Prime :</strong> Dessous / Bas et Droite<br>
+			• <strong>Seconde :</strong> Dehors / Bas et Gauche<br>
+			• <strong>P. d’autorité :</strong> Pare toutes les attaques<br>
+			• <strong>P. riposte :</strong> Pare tout et TOUCHE immédiate !<br>
+		   </div>
+		   <div class="matrix-rules-section">
+			<strong>Attaque ciblée :</strong> Combinez 1 Hauteur + 1 Côté pour forcer la parade exacte !<br>
+			• <strong>Dedans :</strong> Haut + Droite<br>
+			• <strong>Dessus :</strong>  Haut + Gauche<br>
+			• <strong>Dessous :</strong> Bas + Droite<br>
+			• <strong>Dehors :</strong>  Bas + Gauche<br>
+			<strong>Coupé :</strong> Bas➔ Haut / Gauche ➔ Droite<br>
+			<strong>Dégagé :</strong> Haut ➔ Bas / Droite ➔ Gauche
+		  </div>
+		</div>
+		
+		<div class="matrix-box">
+		  <!-- 1. Quadrants -->
+		  <div class="matrix-target-section">
+			<h3>Quadrants</h3>
+			<div class="matrix-grid">
+			  <div class="target-cell" id="cell-Dessus">
+				<span>Dessus</span>
+				<span>Haut + Gauche</span>
+				<small style="margin-top:min(0.4vw, 0.4vh); font-size:min(1.8vw, 1.2vh); color:#aaa;">(Tierce)</small>
+			  </div> 
+			  <div class="target-cell" id="cell-Dedans">
+				<span>Dedans</span>
+				<span>Haut + Droite</span>
+				<small style="margin-top:min(0.4vw, 0.4vh); font-size:min(1.8vw, 1.2vh); color:#aaa;">(Quarte)</small>
+			  </div>
+			  <div class="target-cell" id="cell-Dehors">
+				<span>Dehors</span>
+				<span>Bas + Gauche</span>
+				<small style="margin-top:min(0.4vw, 0.4vh); font-size:min(1.8vw, 1.2vh); color:#aaa;">(Seconde)</small>
+			  </div>
+			  <div class="target-cell" id="cell-Dessous">
+				<span>Dessous</span>
+				<span>Bas + Droite</span>
+				<small style="margin-top:min(0.4vw, 0.4vh); font-size:min(1.8vw, 1.2vh); color:#aaa;">(Prime)</small>
+			  </div>
+			</div>
+		  </div>
+		  <!-- 3. Journal d'assaut -->
+		  <div class="matrix-log-section">
+			<h4>Journal d'assaut</h4>
+			<div class="log-box" id="combat-log"></div>
+		  </div>
+		</div>
+    </div>
+
+    <!-- CENTRE : COMBAT & MAINS -->
+    <div class="combat-zone">
+      <!-- JOUEUR -->
+      <div class="player-zone">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:min(2.5vw, 2.5vh);">Votre Main (J1)</strong>
+          <button class="btn" id="btn-end-turn" onclick="endTurnManual()">Finir mon tour</button>
+          <span style="font-size:min(1.8vw, 1.8vh); color:var(--text-muted);" id="player-info">Deck: 4 | Défausse: 0</span>
+        </div>
+        <div class="buffs-container" id="player-buffs"></div>
+        <div class="hand-container" id="player-hand"></div>
+        
+        <!-- Barre de lancement d'attaque avec sélection (1 ou 2 cartes) -->
+        <div class="action-bar" id="player-attack-bar" style="justify-content: center;"></div>
+      </div>
+
+      <!-- PISTE CENTRALE -->
+      <div class="piste">
+        <div class="piste-header">
+          <span>Phase d'arme en cours</span>
+          <span id="phrase-status">En attente d'une attaque</span>
+        </div>
+
+        <div class="current-exchange">
+          <div class="exchange-card-slot">
+            <span class="slot-label" id="slot-attack-label">Attaque en cours</span>
+            <div id="slot-attack"></div>
+          </div>
+          <div style="font-size: min(4vw, 4vh); color: var(--accent);">⚔️ vs 🛡️</div>
+          <div class="exchange-card-slot">
+            <span class="slot-label">Réponse / Parade</span>
+            <div id="slot-defense"></div>
+          </div>
+        </div>
+
+        <div class="action-bar" style="justify-content: center;" id="defense-action-bar"></div>
+      </div>
+
+      <!-- ADVERSAIRE -->
+      <div class="player-zone" style="background: rgba(24, 34, 50, 0.6);">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:min(2.5vw, 2.5vh);">Adversaire (IA)</strong>
+          <span style="font-size:min(1.8vw, 1.8vh); color:var(--text-muted);" id="ai-info">Cartes: 4 | Deck: 4</span>
+        </div>
+        <div class="buffs-container" id="ai-buffs"></div>
+        <div class="hand-container" id="ai-hand" style="min-height: min(10vw, 10vh); justify-content: center;"></div>
+      </div>
+    </div>
+
+    <!-- DROITE : ACADÉMIE -->
+    <div class="market-zone">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3>Marché Académie</h3>
+        <span style="font-size:min(1.8vw, 1.8vh); color:var(--text-muted);" id="market-deck-count">Pioche: 0</span>
+      </div>
+      <p style="font-size:min(1.1vw, 1.1vh); color:var(--text-muted); margin: min(0.4vw, 0.4vh) 0 min(1vw, 1vh);">
+        Recrutez en défaussant son coût ⚡.
+      </p>
+      <div class="market-cards" id="market-cards"></div>
+    </div>
+  </main>
+
+  <!-- MODAL PAIEMENT DÉFAUSSE -->
+  <div class="modal-overlay" id="cost-modal">
+    <div class="modal-card">
+      <h3 id="modal-title" style="font-size:min(2.2vw, 2.2vh);">Payer le coût</h3>
+      <p id="modal-desc" style="font-size:min(1.3vw, 1.3vh); color:var(--text-muted); margin: min(0.8vw, 0.8vh) 0;"></p>
+      <div class="modal-cards-selection" id="modal-hand-selection"></div>
+      <div style="display:flex; justify-content:center; gap:min(1vw, 1vh);">
+        <button class="btn" id="modal-confirm-btn" onclick="confirmPayment()">Confirmer</button>
+        <button class="btn" style="background:#555;" onclick="cancelPayment()">Annuler</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SPLASH TOUCHE -->
+  <div class="touch-overlay" id="touch-splash">
+    <div id="touch-text">TOUCHE !</div>
+    <div style="font-size: min(2.2vw, 2.2vh); font-weight: normal; margin-top: min(1.5vw, 1.5vh);" id="touch-subtext">Point marqué</div>
+  </div>
+
+  <script>
+    /* ========================================================
+       PHRASE D'ARME - MOTEUR DU JEU
+       ======================================================== */
+
+    const CARD_TEMPLATES = {
+      haut: { name: 'Haut', type: 'attaque', line: 'Haut', cost: 0},
+      bas: { name: 'Bas', type: 'attaque', line: 'Bas', cost: 0},
+      droite: { name: 'Droite', type: 'attaque', line: 'Droite', cost: 0},
+      gauche: { name: 'Gauche', type: 'attaque', line: 'Gauche', cost: 0},
+      quarte: { name: 'Quarte', type: 'parade', covers: ['Haut', 'Droite'], cost: 0},
+      tierce: { name: 'Tierce', type: 'parade', covers: ['Haut', 'Gauche'], cost: 0},
+      prime: { name: 'Prime', type: 'parade', covers: ['Bas', 'Droite'], cost: 0},
+      seconde: { name: 'Seconde', type: 'parade', covers: ['Bas', 'Gauche'], cost: 0},
+
+      endurance: { name: 'Endurance', type: 'physio', sub: 'endurance', buyCost: 4, desc: 'Limite main max +1' },
+      recuperation: { name: 'Récupération', type: 'physio', sub: 'recup', buyCost: 4, desc: 'Pioche de tour +1' },
+
+      feinte: { name: 'Feinte', type: 'prep', sub: 'feinte', cost: 1, buyCost: 2, desc: 'L’adversaire défausse 1 parade' },
+      invitation: { name: 'Invitation', type: 'prep', sub: 'invitation', cost: 0, buyCost: 1, desc: 'Force l’adversaire à attaquer' },
+      battement: { name: 'Battement', type: 'prep', sub: 'battement', cost: 0, buyCost: 1, desc: 'Défausse 1 carte adverse' },
+
+      coupe: { name: 'Coupé', type: 'trompe', sub: 'coupe', cost: 0, buyCost: 1, desc: 'Bas ➔ Haut / Gauche ➔ Droite' },
+      degage: { name: 'Dégagé', type: 'trompe', sub: 'degage', cost: 0, buyCost: 1, desc: 'Haut ➔ Bas / Droite ➔ Gauche' },
+
+      autorite: { name: 'P. d’autorité', type: 'parade', covers: ['Haut', 'Bas', 'Droite', 'Gauche'], cost: 1, buyCost: 2, desc: 'Pare toutes les attaques' },
+      riposte: { name: 'P. riposte', type: 'parade_riposte', covers: ['Haut', 'Bas', 'Droite', 'Gauche'], cost: 2, buyCost: 3, desc: 'Pare tout et TOUCHE immédiate !' }
+    };
+
+    const gameState = {
+      score: { p1: 0, p2: 0 },
+      initiative: 'p1',
+      turnPhase: 'ACTION',
+      activeAttack: null,
+      activeParade: null,
+      selectedAttackCards: [],
+      academyDeck: [],
+      market: [],
+      p1: {
+        hand: [],
+        deck: [],
+        discard: [],
+        buffs: { maxHand: 4, recupBonus: 0 }
+      },
+      p2: {
+        hand: [],
+        deck: [],
+        discard: [],
+        buffs: { maxHand: 4, recupBonus: 0 }
+      }
+    };
+
+    let pendingPaymentAction = null;
+    let selectedCardsForPayment = [];
+
+    // --- INITIALISATION ---
+    function initGame() {
+      gameState.p1.deck = createStarterDeck();
+      gameState.p2.deck = createStarterDeck();
+      gameState.p1.discard = [];
+      gameState.p2.discard = [];
+      gameState.p1.hand = [];
+      gameState.p2.hand = [];
+      gameState.selectedAttackCards = [];
+
+      shuffle(gameState.p1.deck);
+      shuffle(gameState.p2.deck);
+
+      gameState.academyDeck = createAcademyDeck();
+      shuffle(gameState.academyDeck);
+
+      gameState.market = [];
+      for (let i = 0; i < 2; i++) {
+        if (gameState.academyDeck.length > 0) gameState.market.push(gameState.academyDeck.pop());
+      }
+
+      for (let i = 0; i < 4; i++) {
+        gameState.p1.hand.push(gameState.p1.deck.pop());
+        gameState.p2.hand.push(gameState.p2.deck.pop());
+      }
+
+      log("Début de l'assaut ! En garde !", "gold");
+      renderAll();
+      startTurn();
+    }
+
+    function createStarterDeck() {
+      return [
+        { ...CARD_TEMPLATES.haut, id: uid() },
+        { ...CARD_TEMPLATES.bas, id: uid() },
+        { ...CARD_TEMPLATES.droite, id: uid() },
+        { ...CARD_TEMPLATES.gauche, id: uid() },
+        { ...CARD_TEMPLATES.quarte, id: uid() },
+        { ...CARD_TEMPLATES.tierce, id: uid() },
+        { ...CARD_TEMPLATES.prime, id: uid() },
+        { ...CARD_TEMPLATES.seconde, id: uid() }
+      ];
+    }
+
+    function createAcademyDeck() {
+      const keys = [
+        'endurance', 'endurance',
+        'recuperation', 'recuperation',
+        'feinte', 'feinte',
+        'invitation', 'invitation',
+        'battement', 'battement',
+        'coupe', 'coupe',
+        'degage', 'degage',
+        'autorite', 'autorite',
+        'riposte'
+      ];
+      return keys.map(k => ({ ...CARD_TEMPLATES[k], id: uid() }));
+    }
+
+    function uid() {
+      return 'c_' + Math.random().toString(36).substr(2, 9);
+    }
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    // --- TOURS ---
+    function startTurn() {
+      const active = gameState.initiative;
+      const player = gameState[active];
+      const pName = active === 'p1' ? 'Vous' : 'L’Adversaire';
+
+      gameState.selectedAttackCards = [];
+
+      if (gameState.academyDeck.length > 0) {
+        gameState.market.push(gameState.academyDeck.pop());
+      }
+
+      const maxH = player.buffs.maxHand;
+      const drawCount = 1 + player.buffs.recupBonus;
+      let drawn = 0;
+
+      for (let i = 0; i < drawCount; i++) {
+        if (player.hand.length < maxH) {
+          if (drawCard(active)) drawn++;
+        }
+      }
+
+      log(`--- Tour de ${pName} (Reprise de souffle : +${drawn} carte(s)) ---`, "gold");
+      gameState.turnPhase = 'ACTION';
+      renderAll();
+
+      if (active === 'p2') {
+        setTimeout(playAITurn, 900);
+      }
+    }
+
+    function drawCard(target) {
+      const p = gameState[target];
+      if (p.deck.length === 0) {
+        if (p.discard.length === 0) return null;
+        p.deck = [...p.discard];
+        p.discard = [];
+        shuffle(p.deck);
+      }
+      const c = p.deck.pop();
+      if (c) p.hand.push(c);
+      return c;
+    }
+
+    function endTurnManual() {
+      if (gameState.initiative !== 'p1' || gameState.turnPhase !== 'ACTION') return;
+      passTurnTo('p2');
+    }
+
+    function passTurnTo(nextPlayer) {
+      clearExchange();
+      gameState.selectedAttackCards = [];
+      gameState.initiative = nextPlayer;
+      renderAll();
+      startTurn();
+    }
+
+    // --- ATTAQUES ET PHRASE D'ARME ---
+    function playAttack(cards, attackerId) {
+      const defenderId = attackerId === 'p1' ? 'p2' : 'p1';
+      const cardList = Array.isArray(cards) ? cards : [cards];
+      const lines = cardList.map(c => c.line);
+
+      // Si 2 cartes : ordre Hauteur puis Côté
+      if (lines.length === 2) {
+        const [h, c] = getHauteurAndCote(lines);
+        lines[0] = h;
+        lines[1] = c;
+      }
+
+      gameState.activeAttack = {
+        attacker: attackerId,
+        cards: cardList,
+        lines: lines,
+        isQuadrant: lines.length === 2
+      };
+      gameState.activeParade = null;
+
+      const descr = gameState.activeAttack.isQuadrant 
+        ? `Quadrant précis [${lines[0]}-${lines[1]}]` 
+        : `Ligne [${lines[0]}]`;
+
+      log(`${attackerId === 'p1' ? 'Vous attaquez' : 'L’Adversaire attaque'} en ${descr} !`, "red");
+      gameState.turnPhase = 'DEFENDING';
+      renderAll();
+
+      if (defenderId === 'p2') {
+        setTimeout(aiDefend, 1000);
+      }
+    }
+
+    function getHauteurAndCote(lines) {
+      let h = lines.find(l => l === 'Haut' || l === 'Bas') || 'Haut';
+      let c = lines.find(l => l === 'Droite' || l === 'Gauche') || 'Droite';
+      return [h, c];
+    }
+
+    function canParadeCoverAttack(paradeCard, attack) {
+      if (!paradeCard || !attack) return false;
+      if (paradeCard.covers.length === 4) return true; // Autorité ou Riposte
+      if (attack.isQuadrant) {
+        // Doit impérativement couvrir les DEUX coordonnées du quadrant
+        return attack.lines.every(l => paradeCard.covers.includes(l));
+      } else {
+        return paradeCard.covers.includes(attack.lines[0]);
+      }
+    }
+
+    // --- PARADES ---
+    function resolveParade(paradeCard, defenderId) {
+      const attack = gameState.activeAttack;
+      const attackerId = attack.attacker;
+      gameState.activeParade = { defender: defenderId, card: paradeCard };
+
+      log(`${defenderId === 'p1' ? 'Vous parez' : 'L’Adversaire pare'} avec ${paradeCard.name} !`, "green");
+      renderSlotDefense(paradeCard);
+
+      if (paradeCard.type === 'parade_riposte') {
+        log(`⚡ PARADE-RIPOSTE ! Riposte immédiate portée par ${defenderId === 'p1' ? 'Vous' : 'l’Adversaire'} !`, "gold");
+        checkIndirectAttackWindow(attackerId, defenderId, true);
+        return;
+      }
+
+      checkIndirectAttackWindow(attackerId, defenderId, false);
+    }
+
+    // --- TROMPEMENTS (COUPÉ & DÉGAGÉ SUR LIGNES OU QUADRANTS) ---
+    function getTrompementOptions(attack, trompeSub) {
+      const options = [];
+      if (!attack.isQuadrant) {
+        const line = attack.lines[0];
+        if (trompeSub === 'coupe') {
+          if (line === 'Bas') options.push({ newLines: ['Haut'], label: 'Bas ➔ Haut' });
+          if (line === 'Gauche') options.push({ newLines: ['Droite'], label: 'Gauche ➔ Droite' });
+        } else if (trompeSub === 'degage') {
+          if (line === 'Haut') options.push({ newLines: ['Bas'], label: 'Haut ➔ Bas' });
+          if (line === 'Droite') options.push({ newLines: ['Gauche'], label: 'Droite ➔ Gauche' });
+        }
+      } else {
+        const [h, c] = getHauteurAndCote(attack.lines);
+        if (trompeSub === 'coupe') {
+          // Bas -> Haut
+          if (h === 'Bas') {
+            options.push({ newLines: ['Haut', c], label: `${h}-${c} ➔ Haut-${c}` });
+          }
+          // Gauche -> Droite
+          if (c === 'Gauche') {
+            options.push({ newLines: [h, 'Droite'], label: `${h}-${c} ➔ ${h}-Droite` });
+          }
+        } else if (trompeSub === 'degage') {
+          // Haut -> Bas
+          if (h === 'Haut') {
+            options.push({ newLines: ['Bas', c], label: `${h}-${c} ➔ Bas-${c}` });
+          }
+          // Droite -> Gauche
+          if (c === 'Droite') {
+            options.push({ newLines: [h, 'Gauche'], label: `${h}-${c} ➔ ${h}-Gauche` });
+          }
+        }
+      }
+      return options;
+    }
+
+    function checkIndirectAttackWindow(attackerId, defenderId, isRiposte = false) {
+      gameState.turnPhase = 'TROMPEMENT_WINDOW';
+      const att = gameState.activeAttack;
+      const attackerHand = gameState[attackerId].hand;
+
+      const coupeOptions = attackerHand.some(c => c.sub === 'coupe') ? getTrompementOptions(att, 'coupe') : [];
+      const degageOptions = attackerHand.some(c => c.sub === 'degage') ? getTrompementOptions(att, 'degage') : [];
+
+      const hasTrompement = coupeOptions.length > 0 || degageOptions.length > 0;
+
+      if (attackerId === 'p1') {
+        if (hasTrompement) {
+          log("Votre attaque est parée ! Vous pouvez tromper la parade vers un autre quadrant ou laisser votre tour prendre fin.");
+          renderIndirectAttackOptions(coupeOptions, degageOptions, isRiposte);
+        } else {
+          if (isRiposte) {
+            log("Vous n'avez aucun moyen d'échapper à la riposte !");
+            triggerTouch('p2', 'Riposte au fer');
+          } else {
+            log("Parade réussie ! Elle met fin à votre tour.", "gold");
+            setTimeout(() => passTurnTo('p2'), 1200);
+          }
+        }
+      } else {
+        if (hasTrompement) {
+          setTimeout(() => {
+            if (coupeOptions.length > 0) {
+              const coupeCard = gameState.p2.hand.find(c => c.sub === 'coupe');
+              const opt = coupeOptions[Math.floor(Math.random() * coupeOptions.length)];
+              playTrompement(coupeCard, 'p2', opt.newLines, opt.label);
+            } else if (degageOptions.length > 0) {
+              const degageCard = gameState.p2.hand.find(c => c.sub === 'degage');
+              const opt = degageOptions[Math.floor(Math.random() * degageOptions.length)];
+              playTrompement(degageCard, 'p2', opt.newLines, opt.label);
+            }
+          }, 1000);
+        } else {
+          if (isRiposte) {
+            log("L’Adversaire ne peut pas échapper à votre riposte !");
+            triggerTouch('p1', 'Riposte au fer');
+          } else {
+            log("La parade est infranchissable ! Le tour de l'adversaire prend fin.", "gold");
+            setTimeout(() => passTurnTo('p1'), 1200);
+          }
+        }
+      }
+    }
+
+    function renderIndirectAttackOptions(coupeOptions, degageOptions, isRiposte) {
+      const container = document.getElementById('defense-action-bar');
+      container.innerHTML = '';
+
+      coupeOptions.forEach(opt => {
+        const coupeCard = gameState.p1.hand.find(c => c.sub === 'coupe');
+        const btn = document.createElement('button');
+        btn.className = 'btn';
+        btn.style.borderColor = 'var(--accent)';
+        btn.innerText = `Coupé : ${opt.label}`;
+        btn.onclick = () => playTrompement(coupeCard, 'p1', opt.newLines, opt.label);
+        container.appendChild(btn);
+      });
+
+      degageOptions.forEach(opt => {
+        const degageCard = gameState.p1.hand.find(c => c.sub === 'degage');
+        const btn = document.createElement('button');
+        btn.className = 'btn';
+        btn.style.borderColor = 'var(--accent)';
+        btn.innerText = `Dégagé : ${opt.label}`;
+        btn.onclick = () => playTrompement(degageCard, 'p1', opt.newLines, opt.label);
+        container.appendChild(btn);
+      });
+
+      if (!isRiposte) {
+        const passBtn = document.createElement('button');
+        passBtn.className = 'btn';
+        passBtn.style.background = '#34495e';
+        passBtn.innerText = 'Laisser la parade (Fin de tour)';
+        passBtn.onclick = () => {
+          log("Vous laissez la parade s'établir. Fin de votre tour.");
+          passTurnTo('p2');
+        };
+        container.appendChild(passBtn);
+      }
+    }
+
+    function playTrompement(card, attackerId, newLines, label) {
+      const att = gameState.activeAttack;
+      att.lines = newLines;
+      att.isQuadrant = newLines.length === 2;
+
+      const p = gameState[attackerId];
+      const idx = p.hand.findIndex(c => c.id === card.id);
+      if (idx !== -1) p.discard.push(p.hand.splice(idx, 1)[0]);
+
+      const targetDesc = att.isQuadrant ? `Quadrant ${newLines.join('-')}` : `Ligne ${newLines[0]}`;
+      log(`${attackerId === 'p1' ? 'Vous trompez' : 'L’Adversaire trompe'} la parade avec ${card.name} (${label}) ! Nouvelle cible : ${targetDesc}.`, "gold");
+
+      renderSlotAttack(att.cards, newLines);
+      document.getElementById('slot-defense').innerHTML = `<span style="color:#e74c3c; font-size:min(1.4vw, 1.4vh); font-weight:bold;">Parade contournée !</span>`;
+      updateTargetMatrix();
+
+      const defenderId = attackerId === 'p1' ? 'p2' : 'p1';
+      gameState.turnPhase = 'DEFENDING';
+
+      if (defenderId === 'p2') {
+        setTimeout(aiDefend, 1000);
+      } else {
+        renderDefenseActions();
+      }
+    }
+
+    // --- DÉFENSE ---
+    function renderDefenseActions() {
+      const container = document.getElementById('defense-action-bar');
+      container.innerHTML = '';
+      const att = gameState.activeAttack;
+      if (!att || att.attacker !== 'p2') return;
+
+      const validParades = gameState.p1.hand.filter(c => {
+        return (c.type === 'parade' || c.type === 'parade_riposte') && canParadeCoverAttack(c, att);
+      });
+
+      if (validParades.length === 0) {
+        const failBtn = document.createElement('button');
+        failBtn.className = 'btn';
+        failBtn.style.background = 'var(--red)';
+        const targetDesc = att.isQuadrant ? `le quadrant ${att.lines.join('-')}` : `la ligne ${att.lines[0]}`;
+        failBtn.innerText = `Impossible de parer (TOUCHE)`;
+        failBtn.onclick = () => {
+          triggerTouch('p2', `Attaque en ${targetDesc} non parée`);
+        };
+        container.appendChild(failBtn);
+      } else {
+        validParades.forEach(pCard => {
+          const btn = document.createElement('button');
+          btn.className = 'btn';
+          btn.innerText = `Parer avec ${pCard.name} (${pCard.cost || 0}⚡)`;
+          btn.onclick = () => {
+            openCostPaymentModal(pCard, pCard.cost || 0, `activer ${pCard.name}`, () => {
+              const idx = gameState.p1.hand.findIndex(c => c.id === pCard.id);
+              if (idx !== -1) gameState.p1.discard.push(gameState.p1.hand.splice(idx, 1)[0]);
+              resolveParade(pCard, 'p1');
+            });
+          };
+          container.appendChild(btn);
+        });
+      }
+    }
+
+    function aiDefend() {
+      const att = gameState.activeAttack;
+      if (!att) return;
+
+      const ai = gameState.p2;
+      const paradeIdx = ai.hand.findIndex(c => {
+        if (c.type === 'parade' || c.type === 'parade_riposte') {
+          return canParadeCoverAttack(c, att);
+        }
+        return false;
+      });
+
+      if (paradeIdx !== -1) {
+        const par = ai.hand[paradeIdx];
+        const cost = par.cost || 0;
+        if (ai.hand.length >= cost + 1) {
+          ai.hand.splice(paradeIdx, 1);
+          for (let i = 0; i < cost; i++) {
+            ai.discard.push(ai.hand.shift());
+          }
+          ai.discard.push(par);
+          resolveParade(par, 'p2');
+          return;
+        }
+      }
+
+      const targetDesc = att.isQuadrant ? `le quadrant ${att.lines.join('-')}` : `la ligne ${att.lines[0]}`;
+      log(`L’Adversaire ne peut pas parer l'attaque sur ${targetDesc} !`, "gold");
+      triggerTouch('p1', `Attaque sur ${targetDesc} réussie`);
+    }
+
+    // --- TOUCHES ---
+    function triggerTouch(scorerId, reason = "") {
+      gameState.score[scorerId]++;
+      const sName = scorerId === 'p1' ? 'Joueur 1 (Vous)' : 'L’Adversaire (IA)';
+
+      const overlay = document.getElementById('touch-splash');
+      const sub = document.getElementById('touch-subtext');
+      sub.innerText = `${sName} touche ! (${reason})`;
+
+      if (scorerId === 'p1') {
+        overlay.style.background = 'radial-gradient(circle, rgba(46, 204, 113, 0.9) 0%, rgba(10, 35, 20, 0.98) 100%)';
+      } else {
+        overlay.style.background = 'radial-gradient(circle, rgba(231, 76, 60, 0.9) 0%, rgba(35, 10, 10, 0.98) 100%)';
+      }
+
+      overlay.style.display = 'flex';
+
+      setTimeout(() => {
+        overlay.style.display = 'none';
+
+        if (gameState.score[scorerId] >= 5) {
+          alert(`🏆 VICTOIRE de ${sName} avec 5 touches !`);
+          location.reload();
+          return;
+        }
+
+        refillHand('p1');
+        refillHand('p2');
+        clearExchange();
+
+        const touchedId = scorerId === 'p1' ? 'p2' : 'p1';
+        gameState.initiative = touchedId;
+
+        log(`--- REMISE EN GARDE --- Initiative à ${touchedId === 'p1' ? 'Vous' : 'l’Adversaire'}.`, "gold");
+        renderAll();
+        startTurn();
+      }, 1600);
+    }
+
+    function refillHand(id) {
+      const p = gameState[id];
+      while (p.hand.length < p.buffs.maxHand) {
+        if (!drawCard(id)) break;
+      }
+    }
+
+    function clearExchange() {
+      gameState.activeAttack = null;
+      gameState.activeParade = null;
+      document.getElementById('slot-attack').innerHTML = '';
+      document.getElementById('slot-defense').innerHTML = '';
+      document.getElementById('defense-action-bar').innerHTML = '';
+      resetTargetMatrix();
+    }
+
+    /* ========================================================
+       IA
+       ======================================================== */
+    function aiDiscardCardsSmart(count) {
+      const ai = gameState.p2;
+      for (let i = 0; i < count; i++) {
+        if (ai.hand.length === 0) break;
+        let discardIndex = ai.hand.findIndex(c => c.type === 'prep');
+        if (discardIndex === -1) {
+          const attacks = ai.hand.filter(c => c.type === 'attaque');
+          const lines = attacks.map(c => c.line);
+          const hasDup = lines.some((val, idx) => lines.indexOf(val) !== idx);
+          if (hasDup) {
+            discardIndex = ai.hand.findIndex(c => c.type === 'attaque');
+          }
+        }
+        if (discardIndex === -1) {
+          discardIndex = ai.hand.findIndex(c => c.type === 'attaque');
+        }
+        if (discardIndex === -1) {
+          discardIndex = ai.hand.findIndex(c => c.type === 'trompe');
+        }
+        if (discardIndex === -1) {
+          discardIndex = 0;
+        }
+        const removed = ai.hand.splice(discardIndex, 1)[0];
+        ai.discard.push(removed);
+      }
+    }
+
+    function getPlayerVulnerabilityScores() {
+      const p1Discard = gameState.p1.discard;
+      const scores = { 'Haut-Droite': 0, 'Haut-Gauche': 0, 'Bas-Droite': 0, 'Bas-Gauche': 0 };
+
+      p1Discard.forEach(c => {
+        if (c.type === 'parade') {
+          if (c.covers.includes('Haut') && c.covers.includes('Droite')) scores['Haut-Droite'] += 1;
+          if (c.covers.includes('Haut') && c.covers.includes('Gauche')) scores['Haut-Gauche'] += 1;
+          if (c.covers.includes('Bas') && c.covers.includes('Droite')) scores['Bas-Droite'] += 1;
+          if (c.covers.includes('Bas') && c.covers.includes('Gauche')) scores['Bas-Gauche'] += 1;
+        }
+      });
+      return scores;
+    }
+
+    function aiChooseAttack() {
+      const ai = gameState.p2;
+      const hauteurs = ai.hand.filter(c => c.type === 'attaque' && (c.line === 'Haut' || c.line === 'Bas'));
+      const cotes = ai.hand.filter(c => c.type === 'attaque' && (c.line === 'Droite' || c.line === 'Gauche'));
+
+      // Vérifie si l'IA peut faire une attaque ciblée sur un quadrant vulnérable
+      if (hauteurs.length > 0 && cotes.length > 0 && ai.hand.length >= 3) {
+        const vuln = getPlayerVulnerabilityScores();
+        let bestPair = null;
+        let maxScore = -1;
+
+        hauteurs.forEach(h => {
+          cotes.forEach(c => {
+            const quad = `${h.line}-${c.line}`;
+            if (vuln[quad] > maxScore) {
+              maxScore = vuln[quad];
+              bestPair = [h, c];
+            }
+          });
+        });
+
+        if (bestPair) {
+          // Retire les 2 cartes de la main de l'IA
+          const idxH = ai.hand.findIndex(card => card.id === bestPair[0].id);
+          const cardH = ai.hand.splice(idxH, 1)[0];
+          const idxC = ai.hand.findIndex(card => card.id === bestPair[1].id);
+          const cardC = ai.hand.splice(idxC, 1)[0];
+          ai.discard.push(cardH, cardC);
+
+          if (maxScore > 0) {
+            log(`L’Adversaire a vu que votre parade pour ${cardH.line}-${cardC.line} était défaussée et lance une attaque ciblée !`, "red");
+          }
+          return [cardH, cardC];
+        }
+      }
+
+      // Attaque simple si pas de paire ou pas opportune
+      const singleAtkIdx = ai.hand.findIndex(c => c.type === 'attaque');
+      if (singleAtkIdx !== -1) {
+        const atk = ai.hand.splice(singleAtkIdx, 1)[0];
+        ai.discard.push(atk);
+        return [atk];
+      }
+
+      return null;
+    }
+
+    function aiTryMarketPurchase() {
+      const ai = gameState.p2;
+      const p1HandCount = gameState.p1.hand.length;
+      const p1Score = gameState.score.p1;
+
+      if (ai.hand.length >= 4 && p1HandCount <= 1 && p1Score < 4) {
+        let targetSub = 'endurance';
+        let marketIdx = gameState.market.findIndex(c => c.sub === targetSub && ai.hand.length >= c.buyCost);
+        if (marketIdx === -1) {
+          targetSub = 'recup';
+          marketIdx = gameState.market.findIndex(c => c.sub === targetSub && ai.hand.length >= c.buyCost);
+        }
+
+        if (marketIdx !== -1) {
+          const cardToBuy = gameState.market[marketIdx];
+          aiDiscardCardsSmart(cardToBuy.buyCost);
+          gameState.market.splice(marketIdx, 1);
+          applyAcquiredCard('p2', cardToBuy);
+          log(`L’Adversaire profite de votre manque de cartes pour s'entraîner : achat de ${cardToBuy.name} !`, "gold");
+          renderAll();
+          return true;
+        }
+      }
+
+      if (p1HandCount >= 2) {
+        const aiParadesCount = ai.hand.filter(c => c.type === 'parade' || c.type === 'parade_riposte').length;
+
+        const canBuySafely = (cost) => {
+          if (ai.hand.length <= cost) return false;
+          const nonParadesCount = ai.hand.filter(c => c.type !== 'parade' && c.type !== 'parade_riposte').length;
+          const paradesLost = Math.max(0, cost - nonParadesCount);
+          return (aiParadesCount - paradesLost) >= 1;
+        };
+
+        let chosenIdx = gameState.market.findIndex(c => c.sub === 'riposte' && canBuySafely(c.buyCost));
+        if (chosenIdx === -1) {
+          chosenIdx = gameState.market.findIndex(c => (c.type === 'parade' || c.type === 'parade_riposte') && canBuySafely(c.buyCost));
+        }
+        if (chosenIdx === -1) {
+          chosenIdx = gameState.market.findIndex(c => c.type === 'trompe' && canBuySafely(c.buyCost));
+        }
+
+        if (chosenIdx !== -1) {
+          const cardToBuy = gameState.market[chosenIdx];
+          aiDiscardCardsSmart(cardToBuy.buyCost);
+          gameState.market.splice(chosenIdx, 1);
+          applyAcquiredCard('p2', cardToBuy);
+          log(`L’adversaire s'arme : achat de ${cardToBuy.name} !`, "gold");
+          renderAll();
+          return true;
+        }
+      }
+
+      return false;
+    }
+
+    function playAITurn() {
+      if (gameState.initiative !== 'p2' || gameState.turnPhase !== 'ACTION') return;
+
+      const ai = gameState.p2;
+
+      const bought = aiTryMarketPurchase();
+      if (bought) {
+        setTimeout(playAITurn, 800);
+        return;
+      }
+
+      const prepIdx = ai.hand.findIndex(c => c.type === 'prep');
+      if (prepIdx !== -1 && Math.random() > 0.4) {
+        const prep = ai.hand.splice(prepIdx, 1)[0];
+        ai.discard.push(prep);
+        executePreparation(prep, 'p2');
+        renderAll();
+        setTimeout(playAITurn, 900);
+        return;
+      }
+
+      const attackCards = aiChooseAttack();
+      if (attackCards) {
+        playAttack(attackCards, 'p2');
+        return;
+      }
+
+      log("L’Adversaire termine son tour et reste en garde.");
+      passTurnTo('p1');
+    }
+
+    // --- PRÉPARATIONS ---
+    function executePreparation(card, user) {
+      const target = user === 'p1' ? 'p2' : 'p1';
+      const uName = user === 'p1' ? 'Vous jouez' : 'L’Adversaire joue';
+      log(`${uName} ${card.name} !`, "gold");
+
+      if (card.sub === 'feinte') {
+        const pCards = gameState[target].hand;
+        const pIdx = pCards.findIndex(c => c.type === 'parade');
+        if (pIdx !== -1) {
+          const removed = pCards.splice(pIdx, 1)[0];
+          gameState[target].discard.push(removed);
+          log(`${target === 'p1' ? 'Vous défaussez' : 'L’Adversaire défausse'} ${removed.name} dans le vide face à la feinte !`);
+        } else {
+          log("Feinte sans effet : aucune parade en main adverse.");
+        }
+      } else if (card.sub === 'battement') {
+        const pCards = gameState[target].hand;
+        if (pCards.length > 0) {
+          const rIdx = Math.floor(Math.random() * pCards.length);
+          const discarded = pCards.splice(rIdx, 1)[0];
+          gameState[target].discard.push(discarded);
+          log(`Battement de fer ! ${target === 'p1' ? 'Vous perdez' : 'L’Adversaire perd'} une carte.`);
+        }
+      } else if (card.sub === 'invitation') {
+        if (target === 'p1') {
+          const atk = gameState.p1.hand.find(c => c.type === 'attaque');
+          if (atk) {
+            log("L’invitation adverse vous force à attaquer !");
+            handleAttackCardClick(atk);
+            launchSelectedAttack();
+          }
+        } else {
+          const atkIdx = gameState.p2.hand.findIndex(c => c.type === 'attaque');
+          if (atkIdx !== -1) {
+            const atk = gameState.p2.hand.splice(atkIdx, 1)[0];
+            gameState.p2.discard.push(atk);
+            log("L’invitation force l’adversaire à attaquer !");
+            playAttack([atk], 'p2');
+          }
+        }
+      }
+    }
+
+    function applyAcquiredCard(userId, card) {
+      const p = gameState[userId];
+      if (card.type === 'physio') {
+        if (card.sub === 'endurance') p.buffs.maxHand = Math.min(6, p.buffs.maxHand + 1);
+        else if (card.sub === 'recup') p.buffs.recupBonus += 1;
+      } else {
+        p.discard.push(card);
+      }
+    }
+
+    // --- MODAL COÛT ---
+    function openCostPaymentModal(card, cost, purpose, callback) {
+      if (cost <= 0) {
+        callback([]);
+        renderAll();
+        return;
+      }
+
+      const availableCards = gameState.p1.hand.filter(c => c.id !== card.id);
+      if (availableCards.length < cost) {
+        alert(`Vous n'avez pas assez de cartes en main pour payer le coût de ${cost} ⚡ !`);
+        return;
+      }
+
+      pendingPaymentAction = { card, cost, callback };
+      selectedCardsForPayment = [];
+
+      document.getElementById('modal-title').innerText = `Coût : ${cost} ⚡`;
+      document.getElementById('modal-desc').innerText = `Sélectionnez ${cost} carte(s) à défausser de votre main pour ${purpose}.`;
+
+      const container = document.getElementById('modal-hand-selection');
+      container.innerHTML = '';
+
+      availableCards.forEach(c => {
+        const el = createCardElement(c);
+        el.onclick = () => {
+          if (selectedCardsForPayment.includes(c.id)) {
+            selectedCardsForPayment = selectedCardsForPayment.filter(id => id !== c.id);
+            el.classList.remove('selected');
+          } else {
+            if (selectedCardsForPayment.length < cost) {
+              selectedCardsForPayment.push(c.id);
+              el.classList.add('selected');
+            }
+          }
+        };
+        container.appendChild(el);
+      });
+
+      document.getElementById('cost-modal').style.display = 'flex';
+    }
+
+    function confirmPayment() {
+      if (!pendingPaymentAction) return;
+      if (selectedCardsForPayment.length < pendingPaymentAction.cost) {
+        alert(`Veuillez sélectionner exactement ${pendingPaymentAction.cost} carte(s).`);
+        return;
+      }
+
+      selectedCardsForPayment.forEach(id => {
+        const idx = gameState.p1.hand.findIndex(c => c.id === id);
+        if (idx !== -1) {
+          const removed = gameState.p1.hand.splice(idx, 1)[0];
+          gameState.p1.discard.push(removed);
+        }
+      });
+
+      document.getElementById('cost-modal').style.display = 'none';
+      const cb = pendingPaymentAction.callback;
+      pendingPaymentAction = null;
+      selectedCardsForPayment = [];
+
+      if (cb) cb();
+      renderAll();
+    }
+
+    function cancelPayment() {
+      document.getElementById('cost-modal').style.display = 'none';
+      pendingPaymentAction = null;
+      selectedCardsForPayment = [];
+    }
+
+    // --- GESTION DE LA SÉLECTION D'ATTAQUE (1 ou 2 CARTES) ---
+    function handleAttackCardClick(card) {
+      const alreadyIdx = gameState.selectedAttackCards.findIndex(c => c.id === card.id);
+      if (alreadyIdx !== -1) {
+        gameState.selectedAttackCards.splice(alreadyIdx, 1);
+      } else {
+        if (gameState.selectedAttackCards.length === 0) {
+          gameState.selectedAttackCards.push(card);
+        } else if (gameState.selectedAttackCards.length === 1) {
+          const c1 = gameState.selectedAttackCards[0];
+          const isH1 = (c1.line === 'Haut' || c1.line === 'Bas');
+          const isH2 = (card.line === 'Haut' || card.line === 'Bas');
+
+          if (isH1 !== isH2) {
+            // Une Hauteur + Un Côté = paire valide !
+            gameState.selectedAttackCards.push(card);
+          } else {
+            // Deux fois la même catégorie (ex: deux hauteurs), on remplace la sélection
+            gameState.selectedAttackCards = [card];
+          }
+        } else {
+          gameState.selectedAttackCards = [card];
+        }
+      }
+      renderHands();
+      renderPlayerAttackBar();
+    }
+
+    function clearAttackSelection() {
+      gameState.selectedAttackCards = [];
+      renderHands();
+      renderPlayerAttackBar();
+    }
+
+    function launchSelectedAttack() {
+      if (gameState.selectedAttackCards.length === 0) return;
+      const cardsToPlay = [...gameState.selectedAttackCards];
+
+      cardsToPlay.forEach(c => {
+        const idx = gameState.p1.hand.findIndex(card => card.id === c.id);
+        if (idx !== -1) {
+          gameState.p1.discard.push(gameState.p1.hand.splice(idx, 1)[0]);
+        }
+      });
+
+      gameState.selectedAttackCards = [];
+      renderPlayerAttackBar();
+      playAttack(cardsToPlay, 'p1');
+    }
+
+    function renderPlayerAttackBar() {
+      const bar = document.getElementById('player-attack-bar');
+      bar.innerHTML = '';
+      if (gameState.initiative !== 'p1' || gameState.turnPhase !== 'ACTION') return;
+
+      const sel = gameState.selectedAttackCards;
+      if (sel.length === 1) {
+        const btnAtk = document.createElement('button');
+        btnAtk.className = 'btn';
+        btnAtk.style.background = '#e67e22';
+        btnAtk.innerText = `⚔️ Attaquer en ${sel[0].line} (Simple)`;
+        btnAtk.onclick = launchSelectedAttack;
+
+        const btnCancel = document.createElement('button');
+        btnCancel.className = 'btn';
+        btnCancel.style.background = '#555';
+        btnCancel.innerText = 'Désélectionner';
+        btnCancel.onclick = clearAttackSelection;
+
+        bar.appendChild(btnAtk);
+        bar.appendChild(btnCancel);
+      } else if (sel.length === 2) {
+        const [h, c] = getHauteurAndCote(sel.map(x => x.line));
+        const btnAtk = document.createElement('button');
+        btnAtk.className = 'btn';
+        btnAtk.style.background = '#d35400';
+        btnAtk.style.borderColor = 'var(--accent)';
+        btnAtk.innerText = `🎯 Attaque ciblée : ${h}-${c} (Quadrant)`;
+        btnAtk.onclick = launchSelectedAttack;
+
+        const btnCancel = document.createElement('button');
+        btnCancel.className = 'btn';
+        btnCancel.style.background = '#555';
+        btnCancel.innerText = 'Désélectionner';
+        btnCancel.onclick = clearAttackSelection;
+
+        bar.appendChild(btnAtk);
+        bar.appendChild(btnCancel);
+      }
+    }
+
+    function onCardClick(card) {
+      if (gameState.initiative === 'p1' && gameState.turnPhase === 'ACTION') {
+        if (card.type === 'attaque') {
+          handleAttackCardClick(card);
+        } else if (card.type === 'prep') {
+          clearAttackSelection();
+          openCostPaymentModal(card, card.cost || 0, `jouer ${card.name}`, () => {
+            const idx = gameState.p1.hand.findIndex(c => c.id === card.id);
+            if (idx !== -1) gameState.p1.discard.push(gameState.p1.hand.splice(idx, 1)[0]);
+            executePreparation(card, 'p1');
+            renderAll();
+          });
+        }
+      }
+    }
+
+    function onMarketBuy(card) {
+      if (gameState.initiative !== 'p1' || gameState.turnPhase !== 'ACTION') {
+        alert("Vous ne pouvez acheter qu'à votre tour durant votre phase d'action.");
+        return;
+      }
+      clearAttackSelection();
+      openCostPaymentModal(card, card.buyCost, `recruter ${card.name}`, () => {
+        const mIdx = gameState.market.findIndex(c => c.id === card.id);
+        if (mIdx !== -1) gameState.market.splice(mIdx, 1);
+        applyAcquiredCard('p1', card);
+        log(`Vous avez recruté ${card.name} !`, "gold");
+        renderAll();
+      });
+    }
+
+    // --- RENDU UI ---
+    function renderAll() {
+      renderScores();
+      renderHands();
+      renderMarket();
+      renderExchange();
+      renderBuffs();
+      renderPlayerAttackBar();
+      updateTargetMatrix();
+    }
+
+    function renderScores() {
+      document.querySelectorAll('#j1-pills .pill').forEach((p, idx) => {
+        p.className = 'pill' + (idx < gameState.score.p1 ? ' active-j1' : '');
+      });
+      document.querySelectorAll('#j2-pills .pill').forEach((p, idx) => {
+        p.className = 'pill' + (idx < gameState.score.p2 ? ' active-j2' : '');
+      });
+
+      const badge = document.getElementById('initiative-badge');
+      badge.innerText = `Initiative : ${gameState.initiative === 'p1' ? 'Vous (J1)' : 'Adversaire (IA)'}`;
+      badge.style.color = gameState.initiative === 'p1' ? 'var(--green)' : 'var(--red)';
+      badge.style.borderColor = badge.style.color;
+
+      document.getElementById('btn-end-turn').disabled = !(gameState.initiative === 'p1' && gameState.turnPhase === 'ACTION');
+    }
+
+    function renderHands() {
+      const pHandEl = document.getElementById('player-hand');
+      pHandEl.innerHTML = '';
+      if (gameState.p1.hand.length === 0) {
+        pHandEl.innerHTML = `<span class="empty-hand-msg">Aucune carte en main.</span>`;
+      } else {
+        gameState.p1.hand.forEach(c => {
+          const el = createCardElement(c);
+          if (gameState.selectedAttackCards.some(sc => sc.id === c.id)) {
+            el.classList.add('selected');
+          }
+          el.onclick = () => onCardClick(c);
+          pHandEl.appendChild(el);
+        });
+      }
+
+      document.getElementById('player-info').innerText = `Deck: ${gameState.p1.deck.length} | Défausse: ${gameState.p1.discard.length} | Max: ${gameState.p1.buffs.maxHand}`;
+
+      const aiHandEl = document.getElementById('ai-hand');
+      aiHandEl.innerHTML = '';
+      for (let i = 0; i < gameState.p2.hand.length; i++) {
+        const back = document.createElement('div');
+        back.className = 'card';
+        back.style.background = 'repeating-linear-gradient(45deg, #16222f, #16222f min(1vw, 1vh), #1a2a3a min(1vw, 1vh), #1a2a3a min(2vw, 2vh))';
+        back.style.borderColor = '#2c3e55';
+        back.style.height = 'min(14vw, 17vh)';
+        back.style.width = 'min(10vw, 12vh)';
+        aiHandEl.appendChild(back);
+      }
+      document.getElementById('ai-info').innerText = `Cartes: ${gameState.p2.hand.length} | Deck: ${gameState.p2.deck.length}`;
+    }
+
+    function renderMarket() {
+      const container = document.getElementById('market-cards');
+      container.innerHTML = '';
+      gameState.market.forEach(c => {
+        const el = createCardElement(c, true);
+        el.onclick = () => onMarketBuy(c);
+        container.appendChild(el);
+      });
+      document.getElementById('market-deck-count').innerText = `Pioche: ${gameState.academyDeck.length}`;
+    }
+
+    function renderBuffs() {
+      const p1BuffsEl = document.getElementById('player-buffs');
+      p1BuffsEl.innerHTML = '';
+      if (gameState.p1.buffs.maxHand > 4) p1BuffsEl.innerHTML += `<span class="buff-badge">Main Max ${gameState.p1.buffs.maxHand}</span>`;
+      if (gameState.p1.buffs.recupBonus > 0) p1BuffsEl.innerHTML += `<span class="buff-badge">Récup +${gameState.p1.buffs.recupBonus}</span>`;
+
+      const aiBuffsEl = document.getElementById('ai-buffs');
+      aiBuffsEl.innerHTML = '';
+      if (gameState.p2.buffs.maxHand > 4) aiBuffsEl.innerHTML += `<span class="buff-badge">Main Max ${gameState.p2.buffs.maxHand}</span>`;
+      if (gameState.p2.buffs.recupBonus > 0) aiBuffsEl.innerHTML += `<span class="buff-badge">Récup +${gameState.p2.buffs.recupBonus}</span>`;
+    }
+
+    function renderExchange() {
+      const att = gameState.activeAttack;
+      const status = document.getElementById('phrase-status');
+      const label = document.getElementById('slot-attack-label');
+      if (att) {
+        const descr = att.isQuadrant 
+          ? `Quadrant ${att.lines.join('-')}` 
+          : `Ligne ${att.lines[0]}`;
+        status.innerText = `Attaque en ${descr} par ${att.attacker === 'p1' ? 'Vous' : 'l’Adversaire'} !`;
+        label.innerText = `Attaque (${descr})`;
+        renderSlotAttack(att.cards, att.lines);
+        if (att.attacker === 'p2' && gameState.turnPhase === 'DEFENDING') {
+          renderDefenseActions();
+        }
+      } else {
+        status.innerText = 'En attente d’une attaque';
+        label.innerText = 'Attaque en cours';
+      }
+    }
+
+    function renderSlotAttack(cards, currentLines) {
+      const slot = document.getElementById('slot-attack');
+      slot.innerHTML = '';
+      slot.style.display = 'flex';
+      slot.style.gap = 'min(0.6vw, 0.6vh)';
+      slot.style.justifyContent = 'center';
+      const cardList = Array.isArray(cards) ? cards : [cards];
+      cardList.forEach(c => {
+        slot.appendChild(createCardElement(c));
+      });
+    }
+
+    function renderSlotDefense(card) {
+      const slot = document.getElementById('slot-defense');
+      slot.innerHTML = '';
+      slot.appendChild(createCardElement(card));
+    }
+
+    function updateTargetMatrix() {
+      resetTargetMatrix();
+      const att = gameState.activeAttack;
+      if (!att) return;
+      if (att.isQuadrant) {
+        const [h, c] = getHauteurAndCote(att.lines);
+        const cell = document.getElementById(`cell-${h}-${c}`);
+        if (cell) cell.classList.add('targeted');
+      } else {
+        const line = att.lines[0];
+        document.querySelectorAll('.target-cell').forEach(cell => {
+          if (cell.id.includes(line)) cell.classList.add('targeted');
+        });
+      }
+    }
+
+    function resetTargetMatrix() {
+      document.querySelectorAll('.target-cell').forEach(c => c.className = 'target-cell');
+    }
+
+    function createCardElement(c, isMarket = false) {
+      const div = document.createElement('div');
+      div.className = `card ${c.type}`;
+	  
+	  urlBI="url('images/"+c.name+".jpg')";
+	  div.style.backgroundImage=urlBI;
+
+
+      // HAUT : Nom
+      const top = document.createElement('div');
+      top.className = 'card-top';
+
+      const name = document.createElement('span');
+      name.className = 'card-name';
+      name.innerText = c.name;
+      top.appendChild(name);
+
+      // CENTRE : Description ou Cible
+      const center = document.createElement('div');
+      center.className = 'card-center';
+      center.innerText = c.desc || '';
+
+      // BAS : Type (gauche) + Coût ⚡ (droite)
+      const btm = document.createElement('div');
+      btm.className = 'card-bottom';
+
+      const type = document.createElement('span');
+      type.className = 'card-type';
+      type.innerText = c.type.toUpperCase();
+
+      const cost = document.createElement('span');
+      cost.className = 'card-cost';
+      if (isMarket) {
+        cost.innerText = `${c.buyCost}⚡`;
+      } else {
+        cost.innerText = `${c.cost || 0}⚡`;
+      }
+
+      btm.appendChild(type);
+      btm.appendChild(cost);
+
+      div.appendChild(top);
+      div.appendChild(center);
+      div.appendChild(btm);
+      return div;
+    }
+
+    function log(msg, colorClass = '') {
+      const box = document.getElementById('combat-log');
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${colorClass}`;
+      entry.innerText = msg;
+      box.appendChild(entry);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    window.onload = initGame;
+  </script>
+</body>
+</html>

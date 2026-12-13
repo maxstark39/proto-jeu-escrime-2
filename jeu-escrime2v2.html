@@ -2446,11 +2446,11 @@
         if (!gameState.playerConfigs[target].isAI) {
           // Cible humaine : choisit une parade, sinon une amélioration, sinon 1 carte au hasard
           if (parades.length > 0) {
-            openHumanFeinteDiscardModal(parades, 'Feinte adverse : choisissez une carte Parade de votre main à défausser :');
+            openHumanFeinteDiscardModal(parades, 'Feinte adverse : choisissez une carte Parade de votre main à défausser :', user);
             return;
           }
           if (imps.length > 0) {
-            openHumanFeinteDiscardModal(imps, 'Vous n’avez aucune parade : choisissez une carte Amélioration de votre main à défausser :');
+            openHumanFeinteDiscardModal(imps, 'Vous n’avez aucune parade : choisissez une carte Amélioration de votre main à défausser :', user);
             return;
           }
           if (targetHand.length > 0) {
@@ -2549,7 +2549,7 @@
       }
     }
 
-    function openHumanFeinteDiscardModal(candidates, description) {
+    function openHumanFeinteDiscardModal(candidates, description, attackerId = null) {
       const prevPhase = gameState.turnPhase;
       gameState.turnPhase = 'FEINTE_DISCARD';
       const modal = document.getElementById('feinte-discard-modal');
@@ -2557,6 +2557,7 @@
       const container = document.getElementById('feinte-discard-selection');
       desc.innerText = description;
       container.innerHTML = '';
+      renderAll();
 
       candidates.forEach(c => {
         const el = createCardElement(c);
@@ -2573,6 +2574,9 @@
           modal.style.display = 'none';
           gameState.turnPhase = prevPhase;
           renderAll();
+          if (attackerId && gameState.playerConfigs[attackerId]?.isAI && gameState.initiative === attackerId && gameState.turnPhase === 'ACTION') {
+            setTimeout(() => playAITurn(attackerId), 550);
+          }
         };
         container.appendChild(el);
       });
@@ -2720,7 +2724,9 @@
         const card = p.hand.splice(feinteIdx, 1)[0];
         p.discard.push(card);
         executePreparation(card, aiId);
-        setTimeout(() => playAITurn(aiId), 800);
+        if (gameState.turnPhase === 'ACTION') {
+          setTimeout(() => playAITurn(aiId), 800);
+        }
         return;
       }
 

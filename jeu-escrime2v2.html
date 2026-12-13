@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Phrase d'Arme — Jeu Escrime (5 Touches)</title>
+<title>Phrase d'Arme — Jeu Escrime 2 (5 Touches)</title>
 <style>
     :root {
       --bg: #0f141c;
@@ -1615,6 +1615,17 @@
       }
     }
 
+    // Pioche au plus `n` cartes (la limite de 4 cartes de base est vérifiée ensuite par défausse au choix)
+    function drawNCards(pid, n) {
+      let drawn = 0;
+      for (let i = 0; i < n; i++) {
+        const c = drawCard(pid);
+        if (!c) break;
+        drawn++;
+      }
+      return drawn;
+    }
+
     // Pioche au plus `n` cartes en s'arrêtant dès que le plafond de 4 cartes de base est atteint
     function drawNRespectingBaseCap(pid, n) {
       const p = gameState[pid];
@@ -2493,14 +2504,27 @@
         renderAll();
 
       } else if (card.sub === 'recup') {
-        const drawn = drawNRespectingBaseCap(user, 3);
+        const drawn = drawNCards(user, 3);
         log(`Récupération : ${getName(user)} pioche ${drawn} carte(s) (cartes de base en main : ${baseHandCount(gameState[user].hand)}/${MAX_BASE_HAND_SIZE}).`, "gold");
+        if (baseHandCount(gameState[user].hand) > MAX_BASE_HAND_SIZE) {
+          if (!gameState.playerConfigs[user].isAI) {
+            renderAll();
+            openHandDiscardModal(() => {
+              gameState.turnPhase = 'ACTION';
+              renderAll();
+            });
+            return;
+          } else {
+            aiDiscardExcessBase(user);
+            log(`${getName(user)} défausse l'excédent pour rester à 4 cartes de base.`);
+          }
+        }
         renderAll();
 
       } else if (card.sub === 'invitation') {
         // Règle officielle : pioche 2 cartes (défaussez les cartes de base au-dessus de la limite).
         // L'adversaire doit attaquer immédiatement avec 1 seule carte sans jouer son tour ; sinon nouveau tour complet.
-        const drawn = drawNRespectingBaseCap(user, 2);
+        const drawn = drawNCards(user, 2);
         log(`🎭 Invitation : ${getName(user)} pioche ${drawn} carte(s) et force ${getName(target)} à attaquer avec 1 carte !`, "gold");
         renderAll();
 
@@ -2542,6 +2566,8 @@
             return;
           } else {
             aiDiscardExcessBase(user);
+            log(`${getName(user)} défausse l'excédent pour rester à 4 cartes de base.`);
+            renderAll();
           }
         }
 
@@ -2732,11 +2758,13 @@
 
       // 2. Phase de préparation : Récupération
       const recupIdx = p.hand.findIndex(c => c.sub === 'recup');
-      if (recupIdx !== -1 && baseHandCount(p.hand) < MAX_BASE_HAND_SIZE) {
+      if (recupIdx !== -1 && (baseHandCount(p.hand) < MAX_BASE_HAND_SIZE || !p.hand.some(c => c.type === 'attaque'))) {
         const card = p.hand.splice(recupIdx, 1)[0];
         p.discard.push(card);
         executePreparation(card, aiId);
-        setTimeout(() => playAITurn(aiId), 800);
+        if (gameState.turnPhase === 'ACTION') {
+          setTimeout(() => playAITurn(aiId), 800);
+        }
         return;
       }
 

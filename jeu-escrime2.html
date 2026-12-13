@@ -1442,6 +1442,22 @@
       return paradeCard.covers && paradeCard.covers.includes(attack.lines[0]);
     }
 
+    // Une attaque indirecte doit contourner la parade déjà posée :
+    // on ne peut pas réutiliser une cible que cette même parade couvre.
+    function getLegalIndirectTargets(att) {
+      if (!att) return [];
+      const firstParade = gameState.activeParade && gameState.activeParade.card;
+      if (!att.isQuadrant) {
+        return ['Haut', 'Bas', 'Droite', 'Gauche']
+          .filter(line => line !== att.lines[0])
+          .filter(line => !canParadeCoverAttack(firstParade, { lines: [line], isQuadrant: false }));
+      }
+      const current = getQuadrantInfo(att.lines[0], att.lines[1]);
+      return QUADRANTS
+        .filter(q => q.id !== current.id)
+        .filter(q => !canParadeCoverAttack(firstParade, { lines: [q.h, q.c], isQuadrant: true }));
+    }
+
     // --- RÉSOLUTION D'UNE ATTAQUE ---
     function playAttack(cards, attackerId, options = {}) {
       const defenderId = getEnemyId(attackerId);
@@ -1611,24 +1627,35 @@
       opts.innerHTML = '';
 
       title.innerText = 'Attaque indirecte';
+      const legalTargets = getLegalIndirectTargets(att);
+      const firstParadeName = gameState.activeParade?.card?.name || 'la parade déjà jouée';
+      if (!legalTargets.length) {
+        desc.innerText = `Aucune cible disponible : ${firstParadeName} couvrirait encore toutes les nouvelles cibles.`;
+        const closeBtn = document.createElement('button');
+        closeBtn.className = 'btn';
+        closeBtn.innerText = 'Fermer';
+        closeBtn.onclick = () => { modal.style.display = 'none'; };
+        opts.appendChild(closeBtn);
+        modal.style.display = 'flex';
+        return;
+      }
+
       if (!att.isQuadrant) {
-        desc.innerText = `Votre attaque sur ${att.lines[0]} a été parée. Choisissez une nouvelle ligne :`;
-        ['Haut', 'Bas', 'Droite', 'Gauche']
-          .filter(l => l !== att.lines[0])
-          .forEach(newLine => {
-            const btn = document.createElement('button');
-            btn.className = 'btn';
-            btn.innerText = `Ligne ${newLine}`;
-            btn.onclick = () => {
-              modal.style.display = 'none';
-              applyAttaqueIndirecte(attackerId, [newLine]);
-            };
-            opts.appendChild(btn);
-          });
+        desc.innerText = `Votre attaque sur ${att.lines[0]} a été parée. Choisissez une nouvelle ligne non couverte par ${firstParadeName} :`;
+        legalTargets.forEach(newLine => {
+          const btn = document.createElement('button');
+          btn.className = 'btn';
+          btn.innerText = `Ligne ${newLine}`;
+          btn.onclick = () => {
+            modal.style.display = 'none';
+            applyAttaqueIndirecte(attackerId, [newLine]);
+          };
+          opts.appendChild(btn);
+        });
       } else {
         const curQ = getQuadrantInfo(att.lines[0], att.lines[1]);
-        desc.innerText = `Votre attaque sur ${curQ.id} a été parée. Choisissez un nouveau quadrant :`;
-        QUADRANTS.filter(q => q.id !== curQ.id).forEach(q => {
+        desc.innerText = `Votre attaque sur ${curQ.id} a été parée. Choisissez un nouveau quadrant non couvert par ${firstParadeName} :`;
+        legalTargets.forEach(q => {
           const btn = document.createElement('button');
           btn.className = 'btn';
           btn.innerText = q.label;
@@ -1639,28 +1666,36 @@
           opts.appendChild(btn);
         });
       }
-
       modal.style.display = 'flex';
     }
 
     function aiUseAttaqueIndirecte(attackerId) {
       const att = gameState.activeAttack;
       const defenderId = att.defender;
+      const legalTargets = getLegalIndirectTargets(att);
+      if (!legalTargets.length) {
+        log(`🔄 Attaque indirecte impossible : la parade déjà jouée couvre toutes les nouvelles cibles.`, 'gold');
+        checkDefenderRiposteWindow(attackerId, defenderId);
+        return;
+      }
       if (!att.isQuadrant) {
-        const lines = ['Haut', 'Bas', 'Droite', 'Gauche'].filter(l => l !== att.lines[0]);
-        lines.sort((a, b) => getEnemyRemainingParadesCount(defenderId, a) - getEnemyRemainingParadesCount(defenderId, b));
-        applyAttaqueIndirecte(attackerId, [lines[0]]);
+        legalTargets.sort((a, b) => getEnemyRemainingParadesCount(defenderId, a) - getEnemyRemainingParadesCount(defenderId, b));
+        applyAttaqueIndirecte(attackerId, [legalTargets[0]]);
       } else {
-        const curQ = getQuadrantInfo(att.lines[0], att.lines[1]);
-        const quads = QUADRANTS.filter(q => q.id !== curQ.id);
-        quads.sort((a, b) => getEnemyRemainingParadesCount(defenderId, [a.h, a.c]) - getEnemyRemainingParadesCount(defenderId, [b.h, b.c]));
-        applyAttaqueIndirecte(attackerId, [quads[0].h, quads[0].c]);
+        legalTargets.sort((a, b) => getEnemyRemainingParadesCount(defenderId, [a.h, a.c]) - getEnemyRemainingParadesCount(defenderId, [b.h, b.c]));
+        applyAttaqueIndirecte(attackerId, [legalTargets[0].h, legalTargets[0].c]);
       }
     }
 
     function applyAttaqueIndirecte(attackerId, newLines) {
       const att = gameState.activeAttack;
       const p = gameState[attackerId];
+      const proposed = { lines: newLines, isQuadrant: newLines.length === 2 };
+      const firstParade = gameState.activeParade && gameState.activeParade.card;
+      if (canParadeCoverAttack(firstParade, proposed)) {
+        log(`❌ Attaque indirecte refusée : ${firstParade.name} couvre encore cette cible.`, 'red');
+        return;
+      }
       let usedIndirecteCard = { ...CARD_TEMPLATES.indirecte, id: uid() };
       const idx = p.hand.findIndex(c => c.sub === 'indirecte');
       if (idx !== -1) {
@@ -1679,7 +1714,10 @@
 
       log(`🔄 ATTAQUE INDIRECTE de ${getName(attackerId)} ! Nouvelle cible : ${targetDesc}.`, "gold");
       renderSlotAttack(att.cards, att.indirecteCard);
-      document.getElementById('slot-defense').innerHTML = `<span style="color:#f1c40f; font-size:min(1.4vw, 1.4vh); font-weight:bold;">Cible changée !</span>`;
+      // La première parade reste affichée à droite ; la nouvelle cible est annoncée à gauche.
+      document.getElementById('slot-attack-label').innerText = `Nouvelle cible : ${targetDesc}`;
+      const initialParade = gameState.activeParade && gameState.activeParade.card;
+      if (initialParade) renderSlotDefense(initialParade);
       document.getElementById('slot-riposte').innerHTML = '';
       document.getElementById('defense-action-bar').innerHTML = '';
       updateTargetMatrix();

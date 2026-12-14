@@ -491,6 +491,14 @@
       color: #000;
     }
 
+    .modal-discard-toolbar {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 8px 0 6px;
+      flex-wrap: wrap;
+    }
+
     .discard-tabs {
       display: flex;
       justify-content: center;
@@ -547,6 +555,10 @@
       justify-content: center;
       align-items: center;
       z-index: 1000;
+    }
+
+    #discard-viewer-modal {
+      z-index: 1250;
     }
 
     .modal-card {
@@ -1244,6 +1256,7 @@
           <strong>Réactions après la parade adverse :</strong><br>
           • <strong>Attaque indirecte :</strong> Changez de ligne (ou de quadrant) pour éviter la parade et l'attaque continue.<br>
           • <strong>Reprise :</strong> Rejouez un nouveau tour.<br>
+		  <strong>Défausse :</strong> Permet d'aller voir face visible les cartes jouées et faces cachées les cartes défaussées.
         </div>
       </div>
     </div>
@@ -1286,6 +1299,9 @@
       <p style="font-size:min(1.3vw, 1.3vh); color:var(--text-muted); margin: min(0.8vw, 0.8vh) 0;">
         Vous avez plus de 4 cartes de base en main (les améliorations ne comptent pas). <strong>Cliquez sur une carte de base à défausser</strong> (elle ira face cachée dans votre défausse) :
       </p>
+      <div class="modal-discard-toolbar">
+        <button class="btn-discard-view" id="btn-discard-peek-surplus" onclick="openDiscardModal('p1')">🗑️ Voir la défausse (0)</button>
+      </div>
       <div class="modal-cards-selection" id="hand-discard-selection"></div>
     </div>
   </div>
@@ -1295,6 +1311,10 @@
     <div class="modal-card">
       <h3 style="font-size:min(2.2vw, 2.2vh); color:var(--accent);">Feinte adverse !</h3>
       <p id="feinte-discard-desc" style="font-size:min(1.3vw, 1.3vh); color:var(--text-muted); margin: min(0.8vw, 0.8vh) 0;"></p>
+      <div class="modal-discard-toolbar">
+        <button class="btn-discard-view" id="btn-discard-peek-feinte-p1" onclick="openDiscardModal('p1')">🗑️ Votre défausse (0)</button>
+        <button class="btn-discard-view" id="btn-discard-peek-feinte-p2" onclick="openDiscardModal('p2')">🗑️ Défausse IA (0)</button>
+      </div>
       <div class="modal-cards-selection" id="feinte-discard-selection"></div>
     </div>
   </div>
@@ -1344,7 +1364,8 @@
           • <em>Attaque indirecte :</em> Changez de ligne (ou de quadrant) pour éviter la parade et l'attaque continue.<br>
           • <em>Reprise :</em> Rejouez un nouveau tour.<br>
         <strong>Réactions après avoir paré une attaque : Riposte ,</strong>Ripostez immédiatement en visant un quadrant de votre choix.<br>
-        <strong>Non-combativité :</strong> 5e tour de suite sans attaque → touche subie pour le joueur actif.
+        <strong>Non-combativité :</strong> 5e tour de suite sans attaque → touche subie pour le joueur actif.<br>
+		<strong>Défausse :</strong> Permet d'aller voir face visible les cartes jouées et faces cachées les cartes défaussées.
         <div class="start-rules-pdf-wrap">
           <a href="regle-jeu-escrime2v2.pdf" target="_blank" class="start-rules-pdf-link">📄 Ouvrir le PDF officiel des règles</a>
         </div>
@@ -1504,6 +1525,26 @@
     };
 
     // --- GESTION DE LA DÉFAUSSE (VISIBILITÉ : JOUÉE = VISIBLE, FEINTE = VISIBLE, SURPLUS MAIN = INVISIBLE) ---
+    function syncDiscardButtons() {
+      const p1Count = gameState.p1.discard.length;
+      const p2Count = gameState.p2.discard.length;
+
+      const btnP1 = document.getElementById('btn-view-discard-p1');
+      if (btnP1) btnP1.innerText = `🗑️ Défausse (${p1Count})`;
+
+      const btnP2 = document.getElementById('btn-view-discard-p2');
+      if (btnP2) btnP2.innerText = `🗑️ Défausse IA (${p2Count})`;
+
+      const peekSurplus = document.getElementById('btn-discard-peek-surplus');
+      if (peekSurplus) peekSurplus.innerText = `🗑️ Voir la défausse (${p1Count})`;
+
+      const peekFeinteP1 = document.getElementById('btn-discard-peek-feinte-p1');
+      if (peekFeinteP1) peekFeinteP1.innerText = `🗑️ Votre défausse (${p1Count})`;
+
+      const peekFeinteP2 = document.getElementById('btn-discard-peek-feinte-p2');
+      if (peekFeinteP2) peekFeinteP2.innerText = `🗑️ Défausse IA (${p2Count})`;
+    }
+
     function discardCard(pid, card, reason = 'played') {
       if (!card) return;
       const isHiddenSurplus = (reason === 'hand_surplus');
@@ -1519,6 +1560,10 @@
       }
       if (isFeinte) {
         log(`🃏 Carte défaussée sur Feinte (visible dans la défausse de ${getName(pid)}) : ${card.name}.`);
+      }
+      syncDiscardButtons();
+      if (document.getElementById('discard-viewer-modal').style.display === 'flex') {
+        renderDiscardModal();
       }
     }
 
@@ -1799,6 +1844,7 @@
         p.discard = [];
         shuffle(p.deck);
         p.seenParadesSinceShuffle = [];
+        syncDiscardButtons();
         log(`🔄 Pioche de ${getName(pid)} remélangée.`);
       }
       return p.deck.pop() || null;
@@ -1882,6 +1928,7 @@
 
     function openHandDiscardModal(onDoneCallback) {
       gameState.turnPhase = 'HAND_DISCARD';
+      syncDiscardButtons();
       const modal = document.getElementById('hand-discard-modal');
       const container = document.getElementById('hand-discard-selection');
       container.innerHTML = '';
@@ -2764,6 +2811,7 @@
     function openHumanFeinteDiscardModal(candidates, description, attackerId = null) {
       const prevPhase = gameState.turnPhase;
       gameState.turnPhase = 'FEINTE_DISCARD';
+      syncDiscardButtons();
       const modal = document.getElementById('feinte-discard-modal');
       const desc = document.getElementById('feinte-discard-desc');
       const container = document.getElementById('feinte-discard-selection');
@@ -3189,6 +3237,7 @@
       renderExchange();
       renderPlayerAttackBar();
       updateTargetMatrix();
+      syncDiscardButtons();
       if (document.getElementById('discard-viewer-modal').style.display === 'flex') {
         renderDiscardModal();
       }

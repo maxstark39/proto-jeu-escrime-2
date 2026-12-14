@@ -1324,6 +1324,10 @@
     <div class="modal-card">
       <h3 id="target-picker-title" style="font-size:min(2.2vw, 2.2vh); color:var(--accent);">Choisissez la cible</h3>
       <p id="target-picker-desc" style="font-size:min(1.3vw, 1.3vh); color:var(--text-muted); margin: min(0.8vw, 0.8vh) 0;"></p>
+      <div class="modal-discard-toolbar" id="target-picker-discard-bar">
+        <button class="btn-discard-view" id="btn-discard-peek-target-p1" onclick="openDiscardModal('p1')">🗑️ Votre défausse (0)</button>
+        <button class="btn-discard-view" id="btn-discard-peek-target-p2" onclick="openDiscardModal('p2')">🗑️ Défausse IA (0)</button>
+      </div>
       <div class="quadrant-picker-grid" id="target-picker-options"></div>
     </div>
   </div>
@@ -1543,6 +1547,12 @@
 
       const peekFeinteP2 = document.getElementById('btn-discard-peek-feinte-p2');
       if (peekFeinteP2) peekFeinteP2.innerText = `🗑️ Défausse IA (${p2Count})`;
+
+      const peekTargetP1 = document.getElementById('btn-discard-peek-target-p1');
+      if (peekTargetP1) peekTargetP1.innerText = `🗑️ Votre défausse (${p1Count})`;
+
+      const peekTargetP2 = document.getElementById('btn-discard-peek-target-p2');
+      if (peekTargetP2) peekTargetP2.innerText = `🗑️ Défausse IA (${p2Count})`;
     }
 
     function discardCard(pid, card, reason = 'played') {
@@ -2352,6 +2362,7 @@
     }
 
     function openRiposteQuadrantModal(defenderId) {
+      syncDiscardButtons();
       const modal = document.getElementById('target-picker-modal');
       const title = document.getElementById('target-picker-title');
       const desc = document.getElementById('target-picker-desc');
@@ -2359,7 +2370,7 @@
       opts.innerHTML = '';
 
       title.innerText = 'Riposte sur un Quadrant';
-      desc.innerText = 'Choisissez le quadrant de votre riposte immédiate :';
+      desc.innerText = 'Choisissez le quadrant de votre riposte immédiate (vous pouvez consulter les défausses avant de choisir) :';
 
       QUADRANTS.forEach(q => {
         const btn = document.createElement('button');
@@ -2738,7 +2749,13 @@
         renderAll();
 
       } else if (card.sub === 'recup') {
-        const drawn = drawNCards(user, 3);
+        const drawnCards = [];
+        for (let i = 0; i < 3; i++) {
+          const c = drawCard(user);
+          if (!c) break;
+          drawnCards.push(c);
+        }
+        const drawn = drawnCards.length;
         log(`Récupération : ${getName(user)} pioche ${drawn} carte(s) (cartes de base en main : ${baseHandCount(gameState[user].hand)}/${MAX_BASE_HAND_SIZE}).`, "gold");
         if (baseHandCount(gameState[user].hand) > MAX_BASE_HAND_SIZE) {
           if (!gameState.playerConfigs[user].isAI) {

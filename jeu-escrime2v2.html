@@ -47,7 +47,6 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      
       top: 0;
       z-index: 100;
       flex-wrap: wrap;
@@ -336,6 +335,26 @@
     .card.react_atk { border-color: #f1c40f; }
     .card.react_def { border-color: #1abc9c; }
 
+    .card.hidden-discard {
+      background: repeating-linear-gradient(
+        45deg,
+        #1a2433,
+        #1a2433 8px,
+        #253449 8px,
+        #253449 16px
+      ) !important;
+      border-color: #546e8a !important;
+      cursor: default;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    .card.hidden-discard:hover {
+      transform: none;
+      box-shadow: none;
+    }
+
     .card-top {
       display: flex;
       justify-content: flex-start;
@@ -455,6 +474,70 @@
       cursor: not-allowed;
     }
 
+    .btn-discard-view {
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: min(1.7vw, 1.35vh);
+      transition: all 0.2s;
+    }
+
+    .btn-discard-view:hover {
+      background: var(--accent);
+      color: #000;
+    }
+
+    .discard-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 10px 0;
+      flex-wrap: wrap;
+    }
+
+    .discard-tab-btn.active {
+      background: var(--accent) !important;
+      color: #000 !important;
+      border-color: var(--accent) !important;
+    }
+
+    .discard-entry-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .discard-tag {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .discard-tag.played {
+      background: rgba(52, 152, 219, 0.2);
+      color: #74b9ff;
+      border: 1px solid rgba(52, 152, 219, 0.45);
+    }
+
+    .discard-tag.feinte {
+      background: rgba(231, 76, 60, 0.2);
+      color: #ff7675;
+      border: 1px solid rgba(231, 76, 60, 0.45);
+    }
+
+    .discard-tag.hidden {
+      background: rgba(148, 163, 184, 0.18);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+    }
+
     /* MODALES */
     .modal-overlay {
       position: fixed;
@@ -533,7 +616,8 @@
 
       button,
       .btn,
-      .btn-pdf {
+      .btn-pdf,
+      .btn-discard-view {
         font-size: 12px !important;
         padding: 5px 8px !important;
         min-height: 30px !important;
@@ -955,7 +1039,6 @@
       display: flex !important;
       justify-content: space-between !important;
       align-items: center !important;
-      
       top: 0 !important;
       z-index: 100 !important;
       flex-wrap: wrap !important;
@@ -1000,7 +1083,6 @@
       overflow: visible !important;
       max-height: none !important;
     }
-
 </style>
 </head>
 <body>
@@ -1080,7 +1162,10 @@
       <div class="player-zone">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
           <strong style="font-size:min(3vw, 2.3vh);" id="p1-zone-title">Votre Main (J1)</strong>
-          <button class="btn" id="btn-end-turn" onclick="endTurnManual()">Finir mon tour (sans attaque)</button>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <button class="btn" id="btn-end-turn" onclick="endTurnManual()">Finir mon tour (sans attaque)</button>
+            <button class="btn-discard-view" id="btn-view-discard-p1" onclick="openDiscardModal('p1')">🗑️ Défausse (0)</button>
+          </div>
           <span style="font-size:min(2.2vw, 1.5vh); color:var(--text-muted);" id="player-info">Base: 4/4 | Amélio: 0/4 | Deck: 4 | Défausse: 0</span>
         </div>
         <div class="hand-container" id="player-hand"></div>
@@ -1119,6 +1204,7 @@
       <div class="player-zone" style="background: rgba(24, 34, 50, 0.6);">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
           <strong style="font-size:min(3vw, 2.3vh);" id="p2-zone-title">Adversaire (IA)</strong>
+          <button class="btn-discard-view" id="btn-view-discard-p2" onclick="openDiscardModal('p2')">🗑️ Défausse IA (0)</button>
           <span style="font-size:min(2.2vw, 1.5vh); color:var(--text-muted);" id="ai-info">Main: 4 | Amélio: 0/4 | Deck: 4</span>
         </div>
         <div class="hand-container" id="ai-hand" style="min-height: min(10vw, 10vh); justify-content: center;"></div>
@@ -1170,6 +1256,20 @@
     </button>
   </footer>
 
+  <!-- MODAL CONSULTATION DE LA DÉFAUSSE -->
+  <div class="modal-overlay" id="discard-viewer-modal">
+    <div class="modal-card" style="max-width: min(92vw, 92vh);">
+      <h3 id="discard-viewer-title" style="font-size:min(2.2vw, 2.2vh); color:var(--accent);">🗑️ Défausse</h3>
+      <p id="discard-viewer-desc" style="font-size:min(1.3vw, 1.3vh); color:var(--text-muted); margin: min(0.6vw, 0.6vh) 0;"></p>
+      <div class="discard-tabs">
+        <button class="btn discard-tab-btn" id="discard-tab-p1" onclick="switchDiscardTab('p1')">Votre défausse</button>
+        <button class="btn discard-tab-btn" id="discard-tab-p2" onclick="switchDiscardTab('p2')">Défausse adverse</button>
+      </div>
+      <div class="modal-cards-selection" id="discard-viewer-cards"></div>
+      <button class="btn" onclick="closeDiscardModal()">Fermer</button>
+    </div>
+  </div>
+
   <!-- MODAL CHOIX D'AMÉLIORATION SUR TOUCHE SUBIE (ACADÉMIE) -->
   <div class="modal-overlay" id="touch-academy-modal">
     <div class="modal-card">
@@ -1184,7 +1284,7 @@
     <div class="modal-card">
       <h3 style="font-size:min(2.2vw, 2.2vh); color:var(--accent);">Limite de main : 4 cartes de base</h3>
       <p style="font-size:min(1.3vw, 1.3vh); color:var(--text-muted); margin: min(0.8vw, 0.8vh) 0;">
-        Vous avez plus de 4 cartes de base en main (les améliorations ne comptent pas). <strong>Cliquez sur une carte de base à défausser</strong> :
+        Vous avez plus de 4 cartes de base en main (les améliorations ne comptent pas). <strong>Cliquez sur une carte de base à défausser</strong> (elle ira face cachée dans votre défausse) :
       </p>
       <div class="modal-cards-selection" id="hand-discard-selection"></div>
     </div>
@@ -1329,7 +1429,7 @@
       },
       contre_attaque: {
         key: 'contre_attaque', name: 'Contre-attaque', type: 'react_def', sub: 'contre_attaque',
-        desc: 'Réaction si ≥ +2 cartes en main (attaque comprise) : 1 touche.'
+        desc: 'Réaction si ≥ +2 cartes en main (attaque en cours comprise) : 1 touche.'
       },
       indirecte: {
         key: 'indirecte', name: 'Attaque indirecte', type: 'react_atk', sub: 'indirecte',
@@ -1369,6 +1469,7 @@
       isRandomAI: false,
       noImprovements: false,
       downloadLogAtEnd: false,
+      currentDiscardTab: 'p1',
       playerConfigs: {
         p1: { isAI: false, profile: 'human', label: 'Vous (J1)' },
         p2: { isAI: true, profile: 'defenseur', label: 'Défenseur (IA)' }
@@ -1401,6 +1502,101 @@
         caAlertActive: false
       }
     };
+
+    // --- GESTION DE LA DÉFAUSSE (VISIBILITÉ : JOUÉE = VISIBLE, FEINTE = VISIBLE, SURPLUS MAIN = INVISIBLE) ---
+    function discardCard(pid, card, reason = 'played') {
+      if (!card) return;
+      const isHiddenSurplus = (reason === 'hand_surplus');
+      const isFeinte = (reason === 'feinte');
+      const entry = {
+        ...card,
+        discardReason: reason,
+        discardVisible: !isHiddenSurplus
+      };
+      gameState[pid].discard.push(entry);
+      if (entry.discardVisible && card.type === 'parade') {
+        gameState[pid].seenParadesSinceShuffle.push(card.name);
+      }
+      if (isFeinte) {
+        log(`🃏 Carte défaussée sur Feinte (visible dans la défausse de ${getName(pid)}) : ${card.name}.`);
+      }
+    }
+
+    function openDiscardModal(pid = 'p1') {
+      gameState.currentDiscardTab = pid;
+      renderDiscardModal();
+      document.getElementById('discard-viewer-modal').style.display = 'flex';
+    }
+
+    function switchDiscardTab(pid) {
+      gameState.currentDiscardTab = pid;
+      renderDiscardModal();
+    }
+
+    function closeDiscardModal() {
+      document.getElementById('discard-viewer-modal').style.display = 'none';
+    }
+
+    function renderDiscardModal() {
+      const pid = gameState.currentDiscardTab || 'p1';
+      const discardList = gameState[pid].discard || [];
+      const titleEl = document.getElementById('discard-viewer-title');
+      const descEl = document.getElementById('discard-viewer-desc');
+      const cardsEl = document.getElementById('discard-viewer-cards');
+
+      document.getElementById('discard-tab-p1').classList.toggle('active', pid === 'p1');
+      document.getElementById('discard-tab-p2').classList.toggle('active', pid === 'p2');
+      document.getElementById('discard-tab-p1').innerText = `Votre défausse (${gameState.p1.discard.length})`;
+      document.getElementById('discard-tab-p2').innerText = `Défausse adverse (${gameState.p2.discard.length})`;
+
+      const ownerName = pid === 'p1' ? 'Votre défausse' : `Défausse de ${getName('p2')}`;
+      const visibleCount = discardList.filter(c => c.discardVisible !== false).length;
+      const hiddenCount = discardList.length - visibleCount;
+
+      titleEl.innerText = `🗑️ ${ownerName}`;
+      descEl.innerText = `Cartes visibles : ${visibleCount} | Cartes face cachée (surplus de main) : ${hiddenCount}. Les cartes jouées et les défausses sur Feinte sont visibles.`;
+      cardsEl.innerHTML = '';
+
+      if (discardList.length === 0) {
+        cardsEl.innerHTML = `<span class="empty-hand-msg">Aucune carte dans cette défausse pour le moment.</span>`;
+        return;
+      }
+
+      discardList.forEach(item => {
+        const wrap = document.createElement('div');
+        wrap.className = 'discard-entry-wrap';
+
+        if (item.discardVisible === false) {
+          const backCard = document.createElement('div');
+          backCard.className = 'card hidden-discard';
+          backCard.innerHTML = `
+            <div style="font-size: 20px; margin-bottom: 4px;">🙈</div>
+            <div style="font-size: 11px; font-weight: 700; color: #e2e8f0; line-height: 1.25;">Face cachée<br>(Surplus main)</div>
+          `;
+          wrap.appendChild(backCard);
+
+          const tag = document.createElement('span');
+          tag.className = 'discard-tag hidden';
+          tag.innerText = 'Invisible (surplus)';
+          wrap.appendChild(tag);
+        } else {
+          const el = createCardElement(item);
+          wrap.appendChild(el);
+
+          const tag = document.createElement('span');
+          if (item.discardReason === 'feinte') {
+            tag.className = 'discard-tag feinte';
+            tag.innerText = 'Défaussée / Feinte (visible)';
+          } else {
+            tag.className = 'discard-tag played';
+            tag.innerText = 'Jouée (visible)';
+          }
+          wrap.appendChild(tag);
+        }
+
+        cardsEl.appendChild(wrap);
+      });
+    }
 
     // --- JOURNAL D'ASSAUT ---
     const combatLogHistory = [];
@@ -1599,7 +1795,7 @@
       const p = gameState[pid];
       if (p.deck.length === 0) {
         if (p.discard.length === 0) return null;
-        p.deck = [...p.discard];
+        p.deck = p.discard.map(({ discardReason, discardVisible, ...card }) => card);
         p.discard = [];
         shuffle(p.deck);
         p.seenParadesSinceShuffle = [];
@@ -1614,7 +1810,6 @@
       return c;
     }
 
-    // Pioche jusqu'à atteindre MAX_BASE_HAND_SIZE (4 cartes de base). Les améliorations ne comptent pas.
     function drawUpToBaseCap(pid) {
       const p = gameState[pid];
       while (baseHandCount(p.hand) < MAX_BASE_HAND_SIZE) {
@@ -1623,23 +1818,9 @@
       }
     }
 
-    // Pioche au plus `n` cartes (la limite de 4 cartes de base est vérifiée ensuite par défausse au choix)
     function drawNCards(pid, n) {
       let drawn = 0;
       for (let i = 0; i < n; i++) {
-        const c = drawCard(pid);
-        if (!c) break;
-        drawn++;
-      }
-      return drawn;
-    }
-
-    // Pioche au plus `n` cartes en s'arrêtant dès que le plafond de 4 cartes de base est atteint
-    function drawNRespectingBaseCap(pid, n) {
-      const p = gameState[pid];
-      let drawn = 0;
-      for (let i = 0; i < n; i++) {
-        if (baseHandCount(p.hand) >= MAX_BASE_HAND_SIZE) break;
         const c = drawCard(pid);
         if (!c) break;
         drawn++;
@@ -1677,7 +1858,6 @@
         log(`--- Tour de ${pName} (${drawn ? '+1 carte piochée' : 'pioche vide'}) ---`, "gold");
       }
 
-      // Vérifie la limite de 4 cartes de base en main (les améliorations ne comptent pas)
       if (baseHandCount(player.hand) > MAX_BASE_HAND_SIZE) {
         if (!cfg.isAI) {
           renderAll();
@@ -1688,7 +1868,7 @@
           return;
         } else {
           aiDiscardExcessBase(active);
-          log(`${pName} défausse l'excédent pour rester à 4 cartes de base.`);
+          log(`${pName} défausse l'excédent face cachée pour rester à 4 cartes de base.`);
         }
       }
 
@@ -1713,8 +1893,8 @@
           const idx = gameState.p1.hand.findIndex(item => item.id === c.id);
           if (idx !== -1) {
             const disc = gameState.p1.hand.splice(idx, 1)[0];
-            gameState.p1.discard.push(disc);
-            log(`Vous défaussez ${disc.name} pour respecter la limite de 4 cartes de base.`);
+            discardCard('p1', disc, 'hand_surplus');
+            log(`Vous défaussez ${disc.name} face cachée (surplus de main, invisible dans la défausse).`);
           }
           if (baseHandCount(gameState.p1.hand) <= MAX_BASE_HAND_SIZE) {
             modal.style.display = 'none';
@@ -1837,8 +2017,6 @@
       gameState.turnPhase = 'DEFENDING';
       renderAll();
 
-      // Étape 4.A : Réaction immédiate Contre-attaque
-      // Le défenseur possède au moins 2 cartes de plus en main que l'attaquant (carte(s) de l'attaque en cours comprise(s))
       const attInProgressCount = cardList.length;
       const attHandWithAttack = gameState[attackerId].hand.length + attInProgressCount;
       const defHandLen = gameState[defenderId].hand.length;
@@ -1869,7 +2047,7 @@
       const diff = def.hand.length - (gameState[att.attacker].hand.length + attInProgressCount);
 
       const card = def.hand.splice(idx, 1)[0];
-      def.discard.push(card);
+      discardCard(defenderId, card, 'played');
       gameState[att.attacker].tookCounter = true;
       renderSlotDefense(card);
       log(`⚡ CONTRE-ATTAQUE de ${getName(defenderId)} (+${diff} cartes d'écart, attaque en cours comprise) : TOUCHE immédiate sans réaction possible !`, "gold");
@@ -2041,7 +2219,7 @@
       const idx = p.hand.findIndex(c => c.sub === 'indirecte');
       if (idx !== -1) {
         usedIndirecteCard = p.hand.splice(idx, 1)[0];
-        p.discard.push(usedIndirecteCard);
+        discardCard(attackerId, usedIndirecteCard, 'played');
       }
 
       att.lines = newLines;
@@ -2076,7 +2254,7 @@
       const idx = p.hand.findIndex(c => c.sub === 'reprise');
       if (idx !== -1) {
         const card = p.hand.splice(idx, 1)[0];
-        p.discard.push(card);
+        discardCard(attackerId, card, 'played');
       }
       log(`🔁 REPRISE de ${getName(attackerId)} ! Il rejoue un nouveau tour complet.`, "gold");
       clearExchange();
@@ -2161,7 +2339,7 @@
       const idx = p.hand.findIndex(c => c.sub === 'riposte');
       if (idx === -1) return;
       const ripCard = p.hand.splice(idx, 1)[0];
-      p.discard.push(ripCard);
+      discardCard(defenderId, ripCard, 'played');
 
       document.getElementById('defense-action-bar').innerHTML = '';
 
@@ -2224,7 +2402,6 @@
       const attInProgressCount = att.cards ? att.cards.length : 1;
       const attHandWithAttack = gameState[att.attacker].hand.length + attInProgressCount;
 
-      // 1. Contre-attaque disponible ? (attaque en cours comprise)
       const contreCard = p1Hand.find(c => c.sub === 'contre_attaque');
       if (!att.isRiposte && contreCard && (p1Hand.length - attHandWithAttack) >= 2) {
         const btnCa = document.createElement('button');
@@ -2236,7 +2413,6 @@
         container.appendChild(btnCa);
       }
 
-      // 2. Parades valides
       const validParades = p1Hand.filter(c => canParadeCoverAttack(c, att));
       validParades.forEach(pCard => {
         const btn = document.createElement('button');
@@ -2244,14 +2420,16 @@
         btn.innerText = `🛡️ Parer avec ${pCard.name}`;
         btn.onclick = () => {
           const idx = gameState.p1.hand.findIndex(c => c.id === pCard.id);
-          if (idx !== -1) gameState.p1.discard.push(gameState.p1.hand.splice(idx, 1)[0]);
+          if (idx !== -1) {
+            const usedParade = gameState.p1.hand.splice(idx, 1)[0];
+            discardCard('p1', usedParade, 'played');
+          }
           container.innerHTML = '';
           resolveParade(pCard, 'p1');
         };
         container.appendChild(btn);
       });
 
-      // 3. Subir la touche
       const failBtn = document.createElement('button');
       failBtn.className = 'btn';
       failBtn.style.background = validParades.length === 0 ? 'var(--red)' : '#7f1d1d';
@@ -2279,14 +2457,16 @@
           const pool = baseParades.length > 0 ? baseParades : validParades;
           const chosen = pool[Math.floor(Math.random() * pool.length)];
           const idx = ai.hand.findIndex(c => c.id === chosen.id);
-          ai.discard.push(ai.hand.splice(idx, 1)[0]);
+          ai.hand.splice(idx, 1);
+          discardCard(defenderId, chosen, 'played');
           resolveParade(chosen, defenderId);
           return;
         }
         validParades.sort((a, b) => (a.sub === 'interception' ? 0 : 1) - (b.sub === 'interception' ? 0 : 1));
         const chosen = validParades[0];
         const idx = ai.hand.findIndex(c => c.id === chosen.id);
-        ai.discard.push(ai.hand.splice(idx, 1)[0]);
+        ai.hand.splice(idx, 1);
+        discardCard(defenderId, chosen, 'played');
         resolveParade(chosen, defenderId);
         return;
       }
@@ -2436,7 +2616,8 @@
     function finishPostTouchReset(touchedId) {
       ['p1', 'p2'].forEach(pid => {
         const p = gameState[pid];
-        p.deck = [...p.hand, ...p.deck, ...p.discard];
+        const cleanDiscard = p.discard.map(({ discardReason, discardVisible, ...card }) => card);
+        p.deck = [...p.hand, ...p.deck, ...cleanDiscard];
         p.hand = [];
         p.discard = [];
         shuffle(p.deck);
@@ -2463,20 +2644,19 @@
         const imps = targetHand.filter(c => isImprovementCard(c));
 
         if (!gameState.playerConfigs[target].isAI) {
-          // Cible humaine : choisit une parade, sinon une amélioration, sinon 1 carte au hasard
           if (parades.length > 0) {
-            openHumanFeinteDiscardModal(parades, 'Feinte adverse : choisissez une carte Parade de votre main à défausser :', user);
+            openHumanFeinteDiscardModal(parades, 'Feinte adverse : choisissez une carte Parade de votre main à défausser (elle sera visible dans votre défausse) :', user);
             return;
           }
           if (imps.length > 0) {
-            openHumanFeinteDiscardModal(imps, 'Vous n’avez aucune parade : choisissez une carte Amélioration de votre main à défausser :', user);
+            openHumanFeinteDiscardModal(imps, 'Vous n’avez aucune parade : choisissez une carte Amélioration de votre main à défausser (elle sera visible dans votre défausse) :', user);
             return;
           }
           if (targetHand.length > 0) {
             const randIdx = Math.floor(Math.random() * targetHand.length);
             const rem = targetHand.splice(randIdx, 1)[0];
-            gameState[target].discard.push(rem);
-            log(`Feinte : vous n'avez ni parade ni amélioration ; ${rem.name} est défaussée au hasard.`);
+            discardCard(target, rem, 'feinte');
+            log(`Feinte : vous n'avez ni parade ni amélioration ; ${rem.name} est défaussée au hasard (visible dans votre défausse).`);
           } else {
             log(`Feinte sans effet : votre main est vide.`);
           }
@@ -2490,22 +2670,21 @@
           const rem = parades[0];
           const idx = targetHand.findIndex(c => c.id === rem.id);
           targetHand.splice(idx, 1);
-          gameState[target].discard.push(rem);
-          gameState[target].seenParadesSinceShuffle.push(rem.name);
-          log(`Feinte réussie ! ${getName(target)} défausse ${rem.name}.`);
+          discardCard(target, rem, 'feinte');
+          log(`Feinte réussie ! ${getName(target)} défausse ${rem.name} (visible dans sa défausse).`);
         } else if (imps.length > 0) {
           const profTarget = gameState.playerConfigs[target].profile;
           imps.sort((a, b) => scoreImprovementForProfile(profTarget, a) - scoreImprovementForProfile(profTarget, b));
           const rem = imps[0];
           const idx = targetHand.findIndex(c => c.id === rem.id);
           targetHand.splice(idx, 1);
-          gameState[target].discard.push(rem);
-          log(`Feinte : ${getName(target)} n'a pas de parade et défausse l'amélioration ${rem.name}.`);
+          discardCard(target, rem, 'feinte');
+          log(`Feinte : ${getName(target)} n'a pas de parade et défausse l'amélioration ${rem.name} (visible dans sa défausse).`);
         } else if (targetHand.length > 0) {
           const randIdx = Math.floor(Math.random() * targetHand.length);
           const rem = targetHand.splice(randIdx, 1)[0];
-          gameState[target].discard.push(rem);
-          log(`Feinte : ${getName(target)} n'a ni parade ni amélioration et défausse ${rem.name} au hasard.`);
+          discardCard(target, rem, 'feinte');
+          log(`Feinte : ${getName(target)} n'a ni parade ni amélioration et défausse ${rem.name} au hasard (visible dans sa défausse).`);
         } else {
           log(`Feinte sans effet : ${getName(target)} n'a aucune carte en main.`);
         }
@@ -2524,14 +2703,12 @@
             return;
           } else {
             aiDiscardExcessBase(user);
-            log(`${getName(user)} défausse l'excédent pour rester à 4 cartes de base.`);
+            log(`${getName(user)} défausse l'excédent face cachée pour rester à 4 cartes de base.`);
           }
         }
         renderAll();
 
       } else if (card.sub === 'invitation') {
-        // Règle officielle : pioche 2 cartes (défaussez les cartes de base au-dessus de la limite).
-        // L'adversaire doit attaquer immédiatement avec 1 seule carte sans jouer son tour ; sinon nouveau tour complet.
         const drawn = drawNCards(user, 2);
         log(`🎭 Invitation : ${getName(user)} pioche ${drawn} carte(s) et force ${getName(target)} à attaquer avec 1 carte !`, "gold");
         renderAll();
@@ -2558,7 +2735,8 @@
             setTimeout(() => {
               const chosenAtk = aiChooseBestSingleAttack(target);
               const idx = gameState[target].hand.findIndex(c => c.id === chosenAtk.id);
-              gameState[target].discard.push(gameState[target].hand.splice(idx, 1)[0]);
+              const usedAtk = gameState[target].hand.splice(idx, 1)[0];
+              discardCard(target, usedAtk, 'played');
               playAttack([chosenAtk], target, { isInvitationForced: true });
             }, 850);
           }
@@ -2574,7 +2752,7 @@
             return;
           } else {
             aiDiscardExcessBase(user);
-            log(`${getName(user)} défausse l'excédent pour rester à 4 cartes de base.`);
+            log(`${getName(user)} défausse l'excédent face cachée pour rester à 4 cartes de base.`);
             renderAll();
           }
         }
@@ -2599,11 +2777,8 @@
           const idx = gameState.p1.hand.findIndex(item => item.id === c.id);
           if (idx !== -1) {
             const rem = gameState.p1.hand.splice(idx, 1)[0];
-            gameState.p1.discard.push(rem);
-            if (rem.type === 'parade') {
-              gameState.p1.seenParadesSinceShuffle.push(rem.name);
-            }
-            log(`Feinte : vous défaussez ${rem.name}.`);
+            discardCard('p1', rem, 'feinte');
+            log(`Feinte : vous défaussez ${rem.name} (visible dans votre défausse).`);
           }
           modal.style.display = 'none';
           gameState.turnPhase = prevPhase;
@@ -2660,7 +2835,8 @@
         list.sort((a, b) => scoreCardRetentionForProfile(profile, a) - scoreCardRetentionForProfile(profile, b));
         const rem = list[0];
         const idx = p.hand.findIndex(c => c.id === rem.id);
-        p.discard.push(p.hand.splice(idx, 1)[0]);
+        const disc = p.hand.splice(idx, 1)[0];
+        discardCard(aiId, disc, 'hand_surplus');
       }
     }
 
@@ -2698,7 +2874,6 @@
       return gameState[attackerId].tookCounter || gameState[attackerId].caAlertActive;
     }
 
-    // Attaque en cours comprise : `attackerHandWithAttack` = main de l'attaquant avant défausse des cartes d'attaque
     function canBeCounteredByCA(attackerId, attackerHandWithAttack) {
       if (!shouldAvoidContreAttaque(attackerId)) return false;
       const eid = getEnemyId(attackerId);
@@ -2735,28 +2910,28 @@
 
         if (quads.length > 0 && Math.random() < 0.45) {
           const [h, c] = quads[Math.floor(Math.random() * quads.length)];
-          p.hand.splice(p.hand.findIndex(x => x.id === h.id), 1);
-          p.hand.splice(p.hand.findIndex(x => x.id === c.id), 1);
-          p.discard.push(h, c);
-          playAttack([h, c], aiId);
+          const ch = p.hand.splice(p.hand.findIndex(x => x.id === h.id), 1)[0];
+          const cc = p.hand.splice(p.hand.findIndex(x => x.id === c.id), 1)[0];
+          discardCard(aiId, ch, 'played');
+          discardCard(aiId, cc, 'played');
+          playAttack([ch, cc], aiId);
           return;
         }
         if (attacks.length > 0) {
           const chosen = attacks[Math.floor(Math.random() * attacks.length)];
-          p.hand.splice(p.hand.findIndex(x => x.id === chosen.id), 1);
-          p.discard.push(chosen);
-          playAttack([chosen], aiId);
+          const ca = p.hand.splice(p.hand.findIndex(x => x.id === chosen.id), 1)[0];
+          discardCard(aiId, ca, 'played');
+          playAttack([ca], aiId);
           return;
         }
         handleEndTurnWithoutAttack(aiId);
         return;
       }
 
-      // 1. Phase de préparation : Feinte
       const feinteIdx = p.hand.findIndex(c => c.sub === 'feinte');
       if (feinteIdx !== -1 && gameState[enemyId].hand.length > 0) {
         const card = p.hand.splice(feinteIdx, 1)[0];
-        p.discard.push(card);
+        discardCard(aiId, card, 'played');
         executePreparation(card, aiId);
         if (gameState.turnPhase === 'ACTION') {
           setTimeout(() => playAITurn(aiId), 800);
@@ -2764,11 +2939,10 @@
         return;
       }
 
-      // 2. Phase de préparation : Récupération
       const recupIdx = p.hand.findIndex(c => c.sub === 'recup');
       if (recupIdx !== -1 && (baseHandCount(p.hand) < MAX_BASE_HAND_SIZE || !p.hand.some(c => c.type === 'attaque'))) {
         const card = p.hand.splice(recupIdx, 1)[0];
-        p.discard.push(card);
+        discardCard(aiId, card, 'played');
         executePreparation(card, aiId);
         if (gameState.turnPhase === 'ACTION') {
           setTimeout(() => playAITurn(aiId), 800);
@@ -2776,7 +2950,6 @@
         return;
       }
 
-      // 3. Invitation
       const invIdx = p.hand.findIndex(c => c.sub === 'invitation');
       if (invIdx !== -1) {
         const hasDefense = p.hand.some(c => c.type === 'parade' || c.sub === 'riposte' || c.sub === 'contre_attaque');
@@ -2784,13 +2957,12 @@
         if ((profile === 'defenseur' && (!hasAttacks || (hasDefense && baseHandCount(p.hand) <= 4))) ||
             (profile === 'rusher' && !hasAttacks)) {
           const card = p.hand.splice(invIdx, 1)[0];
-          p.discard.push(card);
+          discardCard(aiId, card, 'played');
           executePreparation(card, aiId);
           return;
         }
       }
 
-      // 4. Choix d'attaque selon le profil (avec évitement de Contre-attaque sans dernier recours)
       const attacks = p.hand.filter(c => c.type === 'attaque');
       const hauteurs = attacks.filter(c => c.line === 'Haut' || c.line === 'Bas');
       const cotes = attacks.filter(c => c.line === 'Droite' || c.line === 'Gauche');
@@ -2826,48 +2998,49 @@
       if (profile === 'rusher') {
         if (bestQuad && (bestQuad.rem <= 1 || p.hand.length >= 2)) {
           const [h, c] = bestQuad.cards;
-          p.hand.splice(p.hand.findIndex(x => x.id === h.id), 1);
-          p.hand.splice(p.hand.findIndex(x => x.id === c.id), 1);
-          p.discard.push(h, c);
-          playAttack([h, c], aiId);
+          const ch = p.hand.splice(p.hand.findIndex(x => x.id === h.id), 1)[0];
+          const cc = p.hand.splice(p.hand.findIndex(x => x.id === c.id), 1)[0];
+          discardCard(aiId, ch, 'played');
+          discardCard(aiId, cc, 'played');
+          playAttack([ch, cc], aiId);
           return;
         }
         if (bestSingle) {
-          p.hand.splice(p.hand.findIndex(x => x.id === bestSingle.card.id), 1);
-          p.discard.push(bestSingle.card);
-          playAttack([bestSingle.card], aiId);
+          const ca = p.hand.splice(p.hand.findIndex(x => x.id === bestSingle.card.id), 1)[0];
+          discardCard(aiId, ca, 'played');
+          playAttack([ca], aiId);
           return;
         }
       } else {
-        // 'defenseur'
         const hasEmptyLine = useSingles.some(s => s.rem === 0);
         const emptyQuads = useQuads.filter(q => q.rem === 0);
 
         if (!hasEmptyLine && emptyQuads.length > 0) {
           const [h, c] = emptyQuads[0].cards;
-          p.hand.splice(p.hand.findIndex(x => x.id === h.id), 1);
-          p.hand.splice(p.hand.findIndex(x => x.id === c.id), 1);
-          p.discard.push(h, c);
-          playAttack([h, c], aiId);
+          const ch = p.hand.splice(p.hand.findIndex(x => x.id === h.id), 1)[0];
+          const cc = p.hand.splice(p.hand.findIndex(x => x.id === c.id), 1)[0];
+          discardCard(aiId, ch, 'played');
+          discardCard(aiId, cc, 'played');
+          playAttack([ch, cc], aiId);
           return;
         }
         if (bestSingle) {
-          p.hand.splice(p.hand.findIndex(x => x.id === bestSingle.card.id), 1);
-          p.discard.push(bestSingle.card);
-          playAttack([bestSingle.card], aiId);
+          const ca = p.hand.splice(p.hand.findIndex(x => x.id === bestSingle.card.id), 1)[0];
+          discardCard(aiId, ca, 'played');
+          playAttack([ca], aiId);
           return;
         }
         if (bestQuad) {
           const [h, c] = bestQuad.cards;
-          p.hand.splice(p.hand.findIndex(x => x.id === h.id), 1);
-          p.hand.splice(p.hand.findIndex(x => x.id === c.id), 1);
-          p.discard.push(h, c);
-          playAttack([h, c], aiId);
+          const ch = p.hand.splice(p.hand.findIndex(x => x.id === h.id), 1)[0];
+          const cc = p.hand.splice(p.hand.findIndex(x => x.id === c.id), 1)[0];
+          discardCard(aiId, ch, 'played');
+          discardCard(aiId, cc, 'played');
+          playAttack([ch, cc], aiId);
           return;
         }
       }
 
-      // 5. Fin de tour sans attaque
       handleEndTurnWithoutAttack(aiId);
     }
 
@@ -2878,10 +3051,11 @@
       if (gameState.forcedSingleAttackFor === 'p1' && gameState.turnPhase === 'FORCED_SINGLE_ATTACK') {
         const idx = gameState.p1.hand.findIndex(c => c.id === card.id);
         if (idx !== -1) {
-          gameState.p1.discard.push(gameState.p1.hand.splice(idx, 1)[0]);
+          const usedAtk = gameState.p1.hand.splice(idx, 1)[0];
+          discardCard('p1', usedAtk, 'played');
           gameState.forcedSingleAttackFor = null;
           gameState.selectedAttackCards = [];
-          playAttack([card], 'p1', { isInvitationForced: true });
+          playAttack([usedAtk], 'p1', { isInvitationForced: true });
         }
         return;
       }
@@ -2918,13 +3092,18 @@
     function launchSelectedAttack() {
       if (gameState.selectedAttackCards.length === 0) return;
       const cardsToPlay = [...gameState.selectedAttackCards];
+      const playedCards = [];
       cardsToPlay.forEach(c => {
         const idx = gameState.p1.hand.findIndex(card => card.id === c.id);
-        if (idx !== -1) gameState.p1.discard.push(gameState.p1.hand.splice(idx, 1)[0]);
+        if (idx !== -1) {
+          const used = gameState.p1.hand.splice(idx, 1)[0];
+          discardCard('p1', used, 'played');
+          playedCards.push(used);
+        }
       });
       gameState.selectedAttackCards = [];
       renderPlayerAttackBar();
-      playAttack(cardsToPlay, 'p1');
+      playAttack(playedCards, 'p1');
     }
 
     function renderPlayerAttackBar() {
@@ -2994,7 +3173,10 @@
         } else if (card.type === 'prep') {
           clearAttackSelection();
           const idx = gameState.p1.hand.findIndex(c => c.id === card.id);
-          if (idx !== -1) gameState.p1.discard.push(gameState.p1.hand.splice(idx, 1)[0]);
+          if (idx !== -1) {
+            const usedPrep = gameState.p1.hand.splice(idx, 1)[0];
+            discardCard('p1', usedPrep, 'played');
+          }
           executePreparation(card, 'p1');
         }
       }
@@ -3007,6 +3189,9 @@
       renderExchange();
       renderPlayerAttackBar();
       updateTargetMatrix();
+      if (document.getElementById('discard-viewer-modal').style.display === 'flex') {
+        renderDiscardModal();
+      }
     }
 
     function renderScores() {
@@ -3058,6 +3243,9 @@
       document.getElementById('player-info').innerText =
         `Base en main: ${p1Base}/${MAX_BASE_HAND_SIZE} | Amélio (jeu): ${p1Imps}/${MAX_IMPROVEMENTS} | Deck: ${gameState.p1.deck.length} | Défausse: ${gameState.p1.discard.length}`;
 
+      const btnP1Disc = document.getElementById('btn-view-discard-p1');
+      if (btnP1Disc) btnP1Disc.innerText = `🗑️ Défausse (${gameState.p1.discard.length})`;
+
       const aiHandEl = document.getElementById('ai-hand');
       aiHandEl.innerHTML = '';
       aiHandEl.dataset.handCount = String(gameState.p2.hand.length);
@@ -3076,7 +3264,10 @@
 
       const p2Imps = countImprovementsInPool('p2');
       document.getElementById('ai-info').innerText =
-        `Main: ${gameState.p2.hand.length} | Amélio (jeu): ${p2Imps}/${MAX_IMPROVEMENTS} | Deck: ${gameState.p2.deck.length}`;
+        `Main: ${gameState.p2.hand.length} | Amélio (jeu): ${p2Imps}/${MAX_IMPROVEMENTS} | Deck: ${gameState.p2.deck.length} | Défausse: ${gameState.p2.discard.length}`;
+
+      const btnP2Disc = document.getElementById('btn-view-discard-p2');
+      if (btnP2Disc) btnP2Disc.innerText = `🗑️ Défausse IA (${gameState.p2.discard.length})`;
     }
 
     function renderExchange() {

@@ -1239,7 +1239,7 @@
           • <strong>Tierce :</strong> Dessus / Haut et Gauche<br>
           • <strong>Quarte :</strong> Dedans / Haut et Droite<br>
           • <strong>P. d’interception :</strong> Pare toute attaque à 1 carte (pas les quadrants).<br>
-          <strong>Contre-attaque :</strong> En réaction à une attaque, si le défenseur a ≥ +2 cartes en main (attaque en cours comprise) → marque 1 touche immédiate.<br>
+          <strong>Contre-attaque :</strong> En réaction à une attaque, si le défenseur a ≥ +2 cartes en main (attaque en cours non comprise) → marque 1 touche immédiate.<br>
           <strong>Réactions après avoir paré une attaque : Riposte ,</strong>Ripostez immédiatement en visant un quadrant de votre choix.<br>
           <strong>Non-combativité :</strong> 5e tour de suite sans attaque → touche subie.
         </div>
@@ -1359,7 +1359,7 @@
         <strong>Main &amp; Améliorations :</strong> Maximum <strong>4 cartes de base</strong> en main à tout moment (les améliorations ne comptent pas grâce à leur dos distinctif). Maximum <strong>4 améliorations</strong> dans le jeu d'un joueur.<br>
         <strong>Amélioration sur touche subie :</strong> Quand vous subissez une touche, 2 cartes d'amélioration sont proposées et vous en choisissez 1 seule (1 parmi 2, une seule fois par touche subie, dans la limite de 4 améliorations max).<br>
         <strong>Attaques :</strong> 1 carte = ligne visée ; 2 cartes (1 hauteur + 1 côté) = quadrant (<em>Dedans</em> Haut+Droite → Quarte, <em>Dessus</em> Haut+Gauche → Tierce, <em>Dessous</em> Bas+Droite → Prime, <em>Dehors</em> Bas+Gauche → Seconde).<br>
-        <strong>Contre-attaque :</strong> En réaction à une attaque, si le défenseur a ≥ +2 cartes en main (attaque en cours comprise) → marque 1 touche immédiate.<br>
+        <strong>Contre-attaque :</strong> En réaction à une attaque, si le défenseur a ≥ +2 cartes en main (attaque en cours non comprise) → marque 1 touche immédiate.<br>
         <strong>Préparation &amp; Actions :</strong><br>
         • <em>Récupération :</em> Pioche 3 cartes (max 4 cartes de base en main).<br>
         • <em>Feinte :</em> Défausse 1 parade adverse au choix (sinon 1 amélioration au choix, sinon 1 carte au hasard).<br>
@@ -2458,7 +2458,7 @@
 
       const p1Hand = gameState.p1.hand;
       const attInProgressCount = att.cards ? att.cards.length : 1;
-      const attHandWithAttack = gameState[att.attacker].hand.length + attInProgressCount;
+      const attHandWithAttack = gameState[att.attacker].hand.length;
 
       const contreCard = p1Hand.find(c => c.sub === 'contre_attaque');
       if (!att.isRiposte && contreCard && (p1Hand.length - attHandWithAttack) >= 2) {

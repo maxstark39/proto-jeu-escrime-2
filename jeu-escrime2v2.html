@@ -1454,7 +1454,7 @@
       },
       contre_attaque: {
         key: 'contre_attaque', name: 'Contre-attaque', type: 'react_def', sub: 'contre_attaque',
-        desc: 'Réaction si ≥ +2 cartes en main (attaque en cours comprise) : 1 touche.'
+        desc: 'Réaction si ≥ +2 cartes en main (attaque en cours non comprise) : 1 touche.'
       },
       indirecte: {
         key: 'indirecte', name: 'Attaque indirecte', type: 'react_atk', sub: 'indirecte',
@@ -2107,7 +2107,7 @@
       discardCard(defenderId, card, 'played');
       gameState[att.attacker].tookCounter = true;
       renderSlotDefense(card);
-      log(`⚡ CONTRE-ATTAQUE de ${getName(defenderId)} (+${diff} cartes d'écart, attaque en cours comprise) : TOUCHE immédiate sans réaction possible !`, "gold");
+      log(`⚡ CONTRE-ATTAQUE de ${getName(defenderId)} (+${diff} cartes d'écart, attaque en cours non comprise) : TOUCHE immédiate sans réaction possible !`, "gold");
       triggerTouch(defenderId, `Contre-attaque de ${getName(defenderId)}`);
     }
 
